@@ -3131,21 +3131,30 @@ textarea.rec-input {
 
 /* ── 登入後首頁 (my-home) ───────────────────────────────── */
 
+/* 兩欄格線：左側 sidebar 固定寬，右側佔剩餘空間 */
 .my-home {
-    max-width: 760px;
-    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 0 56px;
+    align-items: start;
     padding: 48px var(--panel-x) 80px;
-    display: flex;
-    flex-direction: column;
-    gap: 48px;
+    max-width: 1200px;
+    margin: 0 auto;
 }
 
-.my-home__header {
+/* ── 左側 aside ── */
+.my-home__aside {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 32px;
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+}
+
+.my-home__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
 }
 
 .my-home__name {
@@ -3162,10 +3171,17 @@ textarea.rec-input {
 
 .my-home__actions {
     display: flex;
+    flex-direction: column;
     gap: 10px;
-    flex-wrap: wrap;
 }
 
+.my-home__actions .btn {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+}
+
+/* 最近讀過：3 欄書封格 */
 .my-home__section-title {
     font-size: var(--sz-sm);
     color: var(--muted);
@@ -3174,20 +3190,14 @@ textarea.rec-input {
     margin: 0 0 14px;
 }
 
-/* 最近讀過：橫向捲動的書封列 */
 .my-home__recent {
-    display: flex;
-    gap: 12px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line) transparent;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
 }
 
 .my-home__recent-item {
-    flex: 0 0 72px;
-    width: 72px;
-    height: 100px;
+    aspect-ratio: 2 / 3;
     border-radius: 4px;
     overflow: hidden;
     display: block;
@@ -3200,6 +3210,13 @@ textarea.rec-input {
     box-shadow: 0 6px 16px rgba(0,0,0,0.12);
 }
 
+/* ── 右側 main ── */
+.my-home__main {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+}
+
 /* 今日推薦卡片 */
 .my-home__pick-loading {
     color: var(--muted);
@@ -3210,11 +3227,11 @@ textarea.rec-input {
 .my-home__pick-card {
     background: var(--yellow);
     border-radius: 8px;
-    padding: 22px 26px;
+    padding: 28px 32px;
 }
 
 .my-home__pick-title {
-    font-size: 18px;
+    font-size: var(--sz-md);
     font-weight: 700;
     margin: 0 0 4px;
 }
@@ -3222,13 +3239,13 @@ textarea.rec-input {
 .my-home__pick-creator {
     font-size: var(--sz-sm);
     color: var(--muted);
-    margin: 0 0 14px;
+    margin: 0 0 16px;
 }
 
 .my-home__pick-review {
     font-style: italic;
-    line-height: 1.65;
-    margin: 0 0 12px;
+    line-height: 1.7;
+    margin: 0 0 14px;
     overflow-wrap: anywhere;
 }
 
@@ -3240,7 +3257,7 @@ textarea.rec-input {
 
 .my-home__pick-more {
     display: inline-block;
-    margin-top: 12px;
+    margin-top: 14px;
     font-size: var(--sz-sm);
     color: var(--muted);
     text-decoration: none;
@@ -3251,7 +3268,7 @@ textarea.rec-input {
     text-decoration: underline;
 }
 
-/* 也逛逛：縮小版的 shelf-entry 卡片列 */
+/* 也逛逛：shelf-entry 卡片橫排 */
 .my-home__other-shelves {
     display: flex;
     gap: 20px;
@@ -3260,7 +3277,27 @@ textarea.rec-input {
 
 .my-home__other-shelves .shelf-entry {
     flex: 1 1 240px;
-    max-width: 400px;
+}
+
+/* 窄螢幕：回到單欄 */
+@media (max-width: 820px) {
+    .my-home {
+        grid-template-columns: 1fr;
+        gap: 40px 0;
+    }
+    .my-home__aside {
+        position: static;
+    }
+    .my-home__actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    .my-home__actions .btn {
+        width: auto;
+    }
+    .my-home__recent {
+        grid-template-columns: repeat(5, 1fr);
+    }
 }
 
 /* ── Currently Reading ──────────────────────────────────── */

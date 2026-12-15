@@ -361,7 +361,9 @@
 
     app.innerHTML = `
       <section class="my-home" aria-label="我的首頁">
-        <div class="my-home__header">
+
+        <!-- 左側：個人資訊 + 最近讀過 -->
+        <aside class="my-home__aside">
           <div class="my-home__heading">
             <p class="eyebrow">My Shelf</p>
             <h1 class="my-home__name">${esc(p.name)}</h1>
@@ -372,31 +374,33 @@
             <button class="btn btn--ghost" type="button" data-add>＋ 新增一筆</button>
             <a class="btn btn--ghost" href="#/${me}/records">閱讀紀錄</a>
           </div>
+          ${recent.length ? `
+          <div class="my-home__section">
+            <p class="my-home__section-title">最近讀過</p>
+            <div class="my-home__recent">
+              ${recent.map(e => `<a class="my-home__recent-item" href="#/entry/${encodeURIComponent(e.id)}" title="${esc(e.title)}">${coverHTML(e)}</a>`).join('')}
+            </div>
+          </div>` : ''}
+        </aside>
+
+        <!-- 右側：推薦 + 也逛逛 -->
+        <div class="my-home__main">
+          <div class="my-home__section">
+            <p class="my-home__section-title">今日推薦</p>
+            <div class="my-home__pick-wrap" id="my-home-pick">
+              <p class="my-home__pick-loading">載入中…</p>
+            </div>
+            <a class="my-home__pick-more" href="#/picks">看所有 Picks →</a>
+          </div>
+          ${others.length ? `
+          <div class="my-home__section">
+            <p class="my-home__section-title">也逛逛</p>
+            <div class="my-home__other-shelves">
+              ${others.map(shelfEntryCardHTML).join('')}
+            </div>
+          </div>` : ''}
         </div>
 
-        ${recent.length ? `
-        <div class="my-home__section">
-          <p class="my-home__section-title">最近讀過</p>
-          <div class="my-home__recent">
-            ${recent.map(e => `<a class="my-home__recent-item" href="#/entry/${encodeURIComponent(e.id)}" title="${esc(e.title)}">${coverHTML(e)}</a>`).join('')}
-          </div>
-        </div>` : ''}
-
-        <div class="my-home__section">
-          <p class="my-home__section-title">今日推薦</p>
-          <div class="my-home__pick-wrap" id="my-home-pick">
-            <p class="my-home__pick-loading">載入中…</p>
-          </div>
-          <a class="my-home__pick-more" href="#/picks">看所有 Picks →</a>
-        </div>
-
-        ${others.length ? `
-        <div class="my-home__section">
-          <p class="my-home__section-title">也逛逛</p>
-          <div class="my-home__other-shelves">
-            ${others.map(shelfEntryCardHTML).join('')}
-          </div>
-        </div>` : ''}
       </section>`;
 
     loadMyHomePick();
