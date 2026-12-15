@@ -380,14 +380,20 @@
         <div class="my-home-lower">
           <div class="my-home-lower__inner">
 
-            <!-- 新增一筆：主要大按鈕 -->
-            <button class="my-home-add" type="button" data-add aria-label="新增書或電影">
-              <span class="my-home-add__icon" aria-hidden="true">＋</span>
-              <span class="my-home-add__text">
-                <span class="my-home-add__label">新增一筆</span>
-                <span class="my-home-add__sub">書、電影、任何你想記錄的</span>
-              </span>
-            </button>
+            <!-- 主要動作列：新增 + 進書架 -->
+            <div class="my-home-cta">
+              <button class="my-home-add" type="button" data-add aria-label="新增書或電影">
+                <span class="my-home-add__icon" aria-hidden="true">＋</span>
+                <span class="my-home-add__text">
+                  <span class="my-home-add__label">新增一筆</span>
+                  <span class="my-home-add__sub">書、電影、任何你想記錄的</span>
+                </span>
+              </button>
+              <a class="my-home-shelf-btn" href="#/${me}" aria-label="我的書架">
+                <span class="my-home-shelf-btn__label">我的書架</span>
+                <span class="my-home-shelf-btn__arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
 
             <!-- 今日推薦 + 也逛逛 並排 -->
             <div class="my-home-lower__grid">
