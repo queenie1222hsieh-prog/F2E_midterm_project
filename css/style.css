@@ -36,8 +36,7 @@ html {
 }
 
 body {
-    margin: 0 auto;
-    max-width: 1440px;
+    margin: 0;
     width: 100%;
     min-height: 100vh;
     display: flex;
@@ -825,8 +824,27 @@ body[data-view="owner"] .site-footer {
 body[data-view="owner"] .panel {
     padding-top: 0;
     padding-bottom: 0;
-    height: calc(100svh - var(--header-h));
+    height: calc(100svh - var(--header-h) + 50px);
     min-height: 0;
+    overflow: hidden;
+}
+
+body[data-view="owner"] .profile {
+    overflow-y: auto;
+    height: 100%;
+    align-self: stretch;
+    padding-top: 56px;
+    padding-bottom: 150px;
+    scrollbar-width: none;
+}
+
+body[data-view="owner"] .profile::-webkit-scrollbar {
+    display: none;
+}
+
+body[data-view="owner"] {
+    overflow: hidden;
+    height: calc(100svh + 50px);
 }
 
 /* 切換書架主人時的頁面進場動畫 */
@@ -985,18 +1003,74 @@ body[data-view="owner"] .panel {
         border-color: var(--ink);
     }
 
+/* 書牆外層容器：讓書籤可以 absolute 定位在右側 */
+.wall-wrap {
+    position: relative;
+    height: 100%;
+    min-width: 0;
+}
+
+/* 圓形圖示篩選按鈕（全部 / 書 / 電影） */
+.wall-tabs {
+    position: absolute;
+    right: 14px;
+    top: 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 20;
+    pointer-events: none;
+}
+
+.wall-tab {
+    pointer-events: auto;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    transition: background 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+
+.wall-tab:hover {
+    background: var(--yellow);
+    color: var(--ink);
+    border-color: var(--ink);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+}
+
+.wall-tab[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--cream);
+    border-color: var(--ink);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+
 /* 書牆在白色區塊內循環捲動（script.js 的 startWall） */
 .masonry {
     position: relative;
     height: 100%;
     overflow: hidden;
     overscroll-behavior: contain;
+    /* 右側留空給直立書籤 */
+    padding-right: 32px;
 }
 
-/* 書／電影篩選模式：上方留白，arrow buttons 控制捲動 */
+/* 書／電影篩選模式：原生 scrollTop 捲動，隱藏捲軸 */
 .masonry[data-filter="book"],
 .masonry[data-filter="movie"] {
-    padding-top: 48px;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+.masonry[data-filter="book"]::-webkit-scrollbar,
+.masonry[data-filter="movie"]::-webkit-scrollbar {
+    display: none;
 }
 
 /* 書牆捲動箭頭（篩選模式） */
@@ -1361,6 +1435,41 @@ dialog {
     margin-top: 22px;
 }
 
+/* Auth dialog tabs */
+
+.auth-tabs {
+    display: flex;
+    margin: -28px -28px 22px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+    overflow: hidden;
+}
+
+.auth-tab {
+    flex: 1;
+    height: 52px;
+    border: none;
+    background: transparent;
+    font-family: var(--serif);
+    font-size: var(--sz-sm);
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+    .auth-tab:hover {
+        background: rgba(0, 0, 0, 0.03);
+        color: var(--ink);
+    }
+
+    .auth-tab--active {
+        color: var(--ink);
+        font-weight: 700;
+        border-bottom-color: var(--ink);
+    }
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1100px) {
@@ -1434,9 +1543,40 @@ dialog {
         padding-top: 0;
     }
 
+    /* 手機版書牆：固定高度讓頁面長度不變，內容觸控滾動 */
+    .wall-wrap {
+        height: 60svh;
+        min-height: 300px;
+    }
+
     .masonry {
-        height: auto;
-        overflow: visible;
+        height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        padding-right: 26px;
+        /* 隱藏捲軸 */
+        scrollbar-width: none;
+    }
+
+    .masonry::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* 手機版：圓形按鈕縮小 */
+    .wall-tabs {
+        right: 8px;
+        gap: 8px;
+    }
+
+    .wall-tab {
+        width: 36px;
+        height: 36px;
+    }
+
+    .wall-tab svg {
+        width: 17px;
+        height: 17px;
     }
 
     .masonry__track {
@@ -1459,10 +1599,66 @@ dialog {
         .entry > :first-child {
             margin-top: 0;
             max-width: 260px;
+            margin-inline: auto;
         }
+
+    .home-hero-wrap,
+    .shelf-section {
+        width: 100%;
+    }
 
     .form-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    :root {
+        --panel-x: 14px;
+    }
+
+    .site-footer {
+        height: auto;
+        grid-template-columns: 1fr 1fr;
+        padding: 10px 14px;
+        gap: 2px 0;
+    }
+
+    .site-footer span:first-child {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding-bottom: 2px;
+    }
+
+    .site-footer span:last-child {
+        text-align: right;
+    }
+
+    .book {
+        width: 120px;
+        height: 168px;
+    }
+
+    .shelf {
+        height: 230px;
+    }
+
+    .note {
+        padding: 36px 16px 18px;
+    }
+
+    .note--small {
+        padding: 28px 14px 14px;
+    }
+
+    .entry > :first-child {
+        max-width: 200px;
+    }
+
+    .genre-covers {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        gap: 12px;
+        padding: 12px;
     }
 }
 
@@ -1478,104 +1674,256 @@ dialog {
     font-family: var(--ui);
     font-size: var(--sz-md);
     font-weight: 400;
-    margin: 0 0 28px;
+    margin: 0 0 20px;
 }
 
-.genre-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 52px;
+/* 搜尋列 */
+.genres-search-wrap {
+    position: relative;
+    margin-bottom: 16px;
 }
 
-.genre-chip {
-    font-family: var(--ui);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: var(--btn-h);
-    padding: 0 18px;
+.genres-search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 18px;
+    pointer-events: none;
+    line-height: 1;
+}
+
+.genres-search {
+    width: 100%;
+    height: 44px;
+    padding: 0 16px 0 42px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 22px;
     background: #fff;
-    text-decoration: none;
+    font-family: var(--ui);
     font-size: var(--sz-sm);
-    transition: background 0.15s ease, border-color 0.15s ease;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+    appearance: none;
 }
 
-.genre-chip:hover {
+.genres-search:focus {
+    border-color: var(--ink);
+}
+
+/* 分類篩選 chips（可橫向滑動） */
+.genre-filter-chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    margin-bottom: 28px;
+}
+
+.genre-filter-chips::-webkit-scrollbar { display: none; }
+
+.genre-filter-chip {
+    flex: none;
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: #fff;
+    font-family: var(--ui);
+    font-size: 13px;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.genre-filter-chip.is-active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+}
+
+.genre-filter-chip:not(.is-active):hover {
     background: var(--accent);
     border-color: var(--ink);
 }
 
-.genre-chip__count {
-    color: var(--muted);
-}
-
-.genre-section {
-    margin-bottom: 60px;
-    scroll-margin-top: 120px;
-    padding: 0;
-    background: none;
-}
-
-.genre-section__title {
+/* 熱門分類標題 */
+.genres-section-title {
     font-family: var(--ui);
-    font-size: var(--sz-md);
-    font-weight: 400;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
     margin: 0 0 14px;
-    padding-bottom: 0;
-    border-bottom: none;
 }
 
-.genre-covers {
+/* 熱門分類 2-column 卡片格 */
+.genre-top-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 18px;
-    align-items: end;
-    padding: 18px 18px 18px;
-    border-radius: 6px 6px 0 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 36px;
+}
+
+.genre-top-card {
     position: relative;
+    height: 96px;
+    background: var(--field);
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    padding: 14px;
+    text-align: left;
+    transition: background 0.15s;
 }
 
-.genre-section[data-ci="0"] .genre-covers,
-.genre-section[data-ci="2"] .genre-covers,
-.genre-section[data-ci="4"] .genre-covers { background: #F0EBE0; }
+.genre-top-card:hover {
+    background: #e8e8e8;
+}
 
-.genre-section[data-ci="1"] .genre-covers,
-.genre-section[data-ci="3"] .genre-covers,
-.genre-section[data-ci="5"] .genre-covers { background: #F7F3EC; }
+.genre-top-card__info {
+    flex: 1;
+    min-width: 0;
+}
 
-/* wooden shelf board */
-.genre-covers::after {
-    content: '';
+.genre-top-card__name {
+    font-family: var(--ui);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.genre-top-card__count {
+    font-family: var(--ui);
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+}
+
+/* 迷你封面堆疊 */
+.genre-top-card__covers {
     position: absolute;
-    bottom: -22px;
-    left: 0;
     right: 0;
-    height: 22px;
-    background: linear-gradient(180deg, #C8964A 0%, #A87830 55%, #8C6220 100%);
+    top: 0;
+    bottom: 0;
+    width: 110px;
+    pointer-events: none;
+}
+
+.genre-top-mini {
+    position: absolute;
+    top: 18px;
+    width: 36px;
+    height: 54px;
     border-radius: 3px;
-    box-shadow: 0 8px 18px rgba(0,0,0,0.22), 0 3px 6px rgba(0,0,0,0.14), inset 0 2px 4px rgba(255,210,120,0.3);
+    overflow: hidden;
+    border: 2px solid #fff;
+    box-shadow: 1px 2px 5px rgba(0,0,0,0.14);
 }
 
-.genre-card {
-    display: block;
+.genre-top-mini:nth-child(1) { right: 60px; z-index: 1; }
+.genre-top-mini:nth-child(2) { right: 38px; z-index: 2; }
+.genre-top-mini:nth-child(3) { right: 16px; z-index: 3; }
+
+.genre-top-mini .cover {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+}
+
+/* 各分類橫向滑動區 */
+.genre-scroll-section {
+    margin-bottom: 32px;
+}
+
+.genre-scroll-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.genre-scroll-name {
+    font-family: var(--ui);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0;
+}
+
+.genre-see-all {
+    font-family: var(--ui);
+    font-size: 13px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    flex: none;
+    transition: color 0.15s;
+}
+
+.genre-see-all:hover { color: var(--ink); }
+
+.genre-scroll-row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: none;
+}
+
+.genre-scroll-row::-webkit-scrollbar { display: none; }
+
+.genre-scroll-item {
+    flex: none;
+    width: 96px;
     text-decoration: none;
+    color: var(--ink);
 }
 
-    .genre-card .cover {
-        height: auto;
-        aspect-ratio: 206 / 272;
-        border-radius: 0;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        box-shadow: 2px 4px 8px rgba(0,0,0,0.18);
-    }
+.genre-scroll-item .cover {
+    width: 96px;
+    height: 136px;
+    border-radius: 4px;
+    display: block;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 1px 3px 8px rgba(0,0,0,0.14);
+}
 
-    .genre-card:hover .cover {
-        transform: translateY(-6px);
-        box-shadow: 4px 12px 22px rgba(0, 0, 0, 0.22);
-    }
+.genre-scroll-item:hover .cover {
+    transform: translateY(-4px);
+    box-shadow: 3px 10px 20px rgba(0,0,0,0.2);
+}
+
+.genre-scroll-title {
+    font-family: var(--ui);
+    font-size: 12px;
+    color: var(--ink);
+    margin: 6px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 96px;
+    display: block;
+}
+
+.genres-empty {
+    color: var(--muted);
+    font-size: var(--sz-sm);
+    padding: 24px 0;
+}
 
 /* 書籍詳情頁的分類標籤 */
 .genre-tag {
@@ -1685,6 +2033,26 @@ dialog {
 .monthly-stats {
     margin-top: 4px;
 }
+
+.monthly-link-wrap {
+    margin-top: 28px;
+}
+
+.monthly-page {
+    padding: 48px var(--panel-x) 80px;
+    max-width: 680px;
+}
+
+.monthly-page__title {
+    font-size: var(--sz-lg);
+    font-weight: 400;
+    margin: 0 0 32px;
+}
+
+.monthly-chart--full .month-row {
+    margin-bottom: 10px;
+}
+
 
 .monthly-chart {
     display: flex;

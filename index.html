@@ -102,10 +102,13 @@
         </form>
     </dialog>
 
-    <dialog id="login-dialog" aria-labelledby="login-title">
+    <dialog id="login-dialog" aria-label="登入 / 建立帳號">
+        <div class="auth-tabs" role="tablist">
+            <button class="auth-tab auth-tab--active" type="button" role="tab" aria-selected="true" data-auth-tab="login">登入</button>
+            <button class="auth-tab" type="button" role="tab" aria-selected="false" data-auth-tab="register">建立帳號</button>
+        </div>
         <form id="login-form" method="dialog">
-            <h2 id="login-title">登入</h2>
-<div class="form-grid">
+            <div class="form-grid">
                 <label class="full">
                     Email
                     <input type="email" name="email" required autocomplete="username">
@@ -120,6 +123,27 @@
             <div class="dialog-actions">
                 <button type="button" class="btn btn--ghost" data-cancel>取消</button>
                 <button type="submit" class="btn">登入</button>
+            </div>
+        </form>
+        <form id="register-form" method="dialog" hidden>
+            <div class="form-grid">
+                <label class="full">
+                    Email
+                    <input type="email" name="email" required autocomplete="username">
+                </label>
+                <label class="full">
+                    密碼（至少 6 個字）
+                    <input type="password" name="password" required minlength="6" autocomplete="new-password">
+                </label>
+                <label class="full">
+                    再次輸入密碼
+                    <input type="password" name="confirm" required minlength="6" autocomplete="new-password">
+                </label>
+            </div>
+            <p class="dialog-note" id="register-status" role="status"></p>
+            <div class="dialog-actions">
+                <button type="button" class="btn btn--ghost" data-cancel>取消</button>
+                <button type="submit" class="btn">建立帳號</button>
             </div>
         </form>
     </dialog>

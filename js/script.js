@@ -528,8 +528,14 @@ function startDanmaku() {
     const cols = Array.from({ length: numCols }, () => []);
     shown.forEach((e, i) => cols[i % numCols].push(cardHTML(e)));
 
-    const chip = (key, label) =>
-      `<button class="chip" type="button" data-filter="${key}" aria-pressed="${filter === key}">${label}</button>`;
+    /* 垂直圓形圖示按鈕（書牆右側） */
+    const WALL_ICONS = {
+      all:   `<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1"/><rect x="11" y="2" width="7" height="7" rx="1"/><rect x="2" y="11" width="7" height="7" rx="1"/><rect x="11" y="11" width="7" height="7" rx="1"/></svg>`,
+      book:  `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v13M4 4h6v13H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M10 4h6a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-6"/></svg>`,
+      movie: `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2" y="5" width="16" height="10" rx="1.5"/><path d="M6 5v10M14 5v10M2 8.5h4M14 8.5h4M2 11.5h4M14 11.5h4"/></svg>`
+    };
+    const wallTab = (key, label) =>
+      `<button class="wall-tab" type="button" data-filter="${key}" aria-pressed="${filter === key}" aria-label="${label}" title="${label}">${WALL_ICONS[key]}</button>`;
 
     app.innerHTML = `
       <section class="owner${enterDir ? ` owner--enter-${enterDir}` : ''}" aria-label="${esc(p.name)}的書架">
@@ -548,19 +554,23 @@ function startDanmaku() {
             <div><dt>讀過的書</dt><dd>${books}</dd></div>
             <div><dt>看過的電影</dt><dd>${movies}</dd></div>
           </dl>
-          <div class="chips" role="group" aria-label="篩選">
-            ${chip('all', '全部')}${chip('book', '書')}${chip('movie', '電影')}
-          </div>
           ${canEdit(id) ? `<div class="profile-actions">
             <button class="btn" type="button" data-add>＋ 新增一筆</button>
             ${legacy.length ? `<button class="btn btn--ghost" type="button" data-import>匯入這台瀏覽器的舊資料（${legacy.length} 筆）</button>` : ''}
           </div>` : ''}
-          ${monthlyStatsHTML(mine)}
+          <div class="monthly-link-wrap">
+            <a class="btn btn--ghost" href="#/${id}/monthly">每月紀錄</a>
+          </div>
         </aside>
-        <div class="masonry" data-wall data-filter="${filter}">
-          ${shown.length
-            ? `<div class="masonry__track">${cols.map(c => `<div class="masonry__col">${c.join('')}</div>`).join('')}</div>`
-            : loadState === 'ready' ? '<p class="empty">這裡還沒有內容。</p>' : statusHTML()}
+        <div class="wall-wrap">
+          <div class="masonry" data-wall data-filter="${filter}">
+            ${shown.length
+              ? `<div class="masonry__track">${cols.map(c => `<div class="masonry__col">${c.join('')}</div>`).join('')}</div>`
+              : loadState === 'ready' ? '<p class="empty">這裡還沒有內容。</p>' : statusHTML()}
+          </div>
+          <div class="wall-tabs" role="group" aria-label="篩選">
+            ${wallTab('all', '全部')}${wallTab('book', '書')}${wallTab('movie', '電影')}
+          </div>
         </div>
       </section>`;
     startWall();
@@ -570,14 +580,17 @@ function startDanmaku() {
   const WALL_DIR = 1;
   const WALL_STAGGER = 100;
   let wallRaf = null;
+  let wallAbort = null;  // 用於清除 addEventListener listener
 
   function stopWall() {
     cancelAnimationFrame(wallRaf);
     wallRaf = null;
+    if (wallAbort) { wallAbort.abort(); wallAbort = null; }
   }
 
   function startWall() {
     stopWall();
+    const signal = (wallAbort = new AbortController()).signal;
     const wall = app.querySelector('[data-wall]');
     const cols = wall ? [...wall.querySelectorAll('.masonry__col')] : [];
     cols.forEach(c => {
@@ -586,46 +599,42 @@ function startDanmaku() {
     });
     if (wall) wall.onwheel = wall.ontouchstart = wall.ontouchmove = null;
     wall.querySelectorAll('.wall-arrow').forEach(b => b.remove());
-    if (!cols.length || getComputedStyle(wall).overflowY === 'visible') return;
 
-    // 書／電影篩選模式：arrow buttons 手動捲動
+    /* wall-wrap 的 wheel 轉發：書籤按鈕上的 wheel 轉發給書牆 */
+    const wrap = wall.parentElement;
+    if (wrap) {
+      wrap.addEventListener('wheel', (e) => {
+        if (wall.contains(e.target)) return;
+        e.preventDefault();
+        /* filter mode: scrollTop；all mode: wall.onwheel */
+        if (filter !== 'all') {
+          wall.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+        } else if (wall.onwheel) {
+          wall.onwheel(e);
+        }
+      }, { passive: false, signal });
+    }
+
+    if (!cols.length) return;
+
+    // 書／電影篩選模式：overflow-y: auto，原生 scrollTop 捲動
     if (filter !== 'all') {
-      const track = wall.querySelector('.masonry__track');
-      if (!track) return;
-      requestAnimationFrame(() => {
-        const padTop = parseFloat(getComputedStyle(wall).paddingTop) || 0;
-        const maxScroll = Math.max(0, padTop + track.offsetHeight - wall.clientHeight);
-        if (maxScroll <= 0) return;
-        let scrollPos = 0;
-        const upBtn = document.createElement('button');
-        upBtn.className = 'wall-arrow wall-arrow--up';
-        upBtn.type = 'button';
-        upBtn.setAttribute('aria-label', '往上');
-        upBtn.textContent = '↑';
-        const downBtn = document.createElement('button');
-        downBtn.className = 'wall-arrow wall-arrow--down';
-        downBtn.type = 'button';
-        downBtn.setAttribute('aria-label', '往下');
-        downBtn.textContent = '↓';
-        wall.appendChild(upBtn);
-        wall.appendChild(downBtn);
-        const setPos = (target, animated) => {
-          scrollPos = Math.max(0, Math.min(maxScroll, target));
-          track.style.transition = animated ? 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
-          track.style.transform = `translateY(${-scrollPos}px)`;
-          upBtn.hidden = scrollPos <= 0;
-          downBtn.hidden = scrollPos >= maxScroll;
-        };
-        upBtn.onclick = () => setPos(scrollPos - wall.clientHeight * 0.8, true);
-        downBtn.onclick = () => setPos(scrollPos + wall.clientHeight * 0.8, true);
-        wall.onwheel = (e) => { e.preventDefault(); setPos(scrollPos + e.deltaY * (e.deltaMode === 1 ? 16 : 1), false); };
-        let touchY0 = 0;
-        wall.ontouchstart = (e) => { touchY0 = e.touches[0].clientY; };
-        wall.ontouchmove = (e) => { e.preventDefault(); setPos(scrollPos - (e.touches[0].clientY - touchY0), false); touchY0 = e.touches[0].clientY; };
-        setPos(0, false);
-      });
+      wall.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        wall.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      }, { passive: false, signal });
+      let ty0 = 0;
+      wall.addEventListener('touchstart', (e) => { ty0 = e.touches[0].clientY; }, { passive: true, signal });
+      wall.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        wall.scrollTop -= e.touches[0].clientY - ty0;
+        ty0 = e.touches[0].clientY;
+      }, { passive: false, signal });
       return;
     }
+
+    // 全部模式：overflow: hidden 才啟動動畫
+    if (getComputedStyle(wall).overflowY !== 'hidden') return;
 
     // 全部模式：自動循環捲動
     const activeCols = cols.filter(c => c.children.length);
@@ -884,6 +893,8 @@ function startDanmaku() {
         : statusHTML();
       return;
     }
+
+    /* 依分類整理並按數量排序 */
     const byGenre = {};
     books.forEach(e => {
       const g = e.genre.trim();
@@ -891,20 +902,131 @@ function startDanmaku() {
       byGenre[g].push(e);
     });
     const sorted = Object.entries(byGenre).sort((a, b) => b[1].length - a[1].length);
+
     app.innerHTML = `
       <section class="genres">
         <p class="eyebrow">Genres</p>
         <h1 class="genres__title">書籍分類</h1>
-        <nav class="genre-chips" aria-label="分類">
-          ${sorted.map(([g]) => `<a class="genre-chip" href="#genre-${esc(g)}">${esc(g)}<span class="genre-chip__count">${byGenre[g].length}</span></a>`).join("")}
-        </nav>
-        ${sorted.map(([g, list], i) => `<section class="genre-section" id="genre-${esc(g)}" data-ci="${i % 6}">
-          <h2 class="genre-section__title">${esc(g)}</h2>
-          <div class="genre-covers">
-            ${list.map(e => `<a class="genre-card" href="#/entry/${encodeURIComponent(e.id)}">${coverHTML(e)}</a>`).join("")}
-          </div>
-        </section>`).join("")}
+        <div class="genres-search-wrap">
+          <span class="genres-search-icon" aria-hidden="true">⌕</span>
+          <input class="genres-search" type="search" placeholder="搜尋書名、作者或分類" aria-label="搜尋書名、作者或分類" />
+        </div>
+        <div class="genre-filter-chips" role="tablist" aria-label="依分類篩選">
+          <button class="genre-filter-chip is-active" data-genre="" role="tab" aria-selected="true">全部</button>
+          ${sorted.map(([g, list]) => `<button class="genre-filter-chip" data-genre="${esc(g)}" role="tab" aria-selected="false">${esc(g)} ${list.length}</button>`).join("")}
+        </div>
+        <div class="genres-content" id="genres-content"></div>
       </section>`;
+
+    /* 渲染內容區（依篩選條件動態更新） */
+    function renderContent(filterGenre, searchQ) {
+      const q = (searchQ || "").trim().toLowerCase();
+      const content = document.getElementById("genres-content");
+      if (!content) return;
+
+      /* 單一分類模式 */
+      if (filterGenre) {
+        const list = (byGenre[filterGenre] || []).filter(e =>
+          !q || [e.title, e.creator, e.genre].some(s => s && s.toLowerCase().includes(q))
+        );
+        content.innerHTML = list.length
+          ? `<div class="genre-scroll-section">
+               <div class="genre-scroll-row">
+                 ${list.map(e => `<a class="genre-scroll-item" href="#/entry/${encodeURIComponent(e.id)}">
+                   ${coverHTML(e)}
+                   <p class="genre-scroll-title">${esc(e.title)}</p>
+                 </a>`).join("")}
+               </div>
+             </div>`
+          : `<p class="genres-empty">沒有符合的書籍</p>`;
+        return;
+      }
+
+      /* 全部模式：依搜尋詞過濾 */
+      let display = sorted;
+      if (q) {
+        display = sorted.map(([g, list]) => [g, list.filter(e =>
+          [e.title, e.creator, e.genre].some(s => s && s.toLowerCase().includes(q))
+        )]).filter(([, list]) => list.length > 0);
+      }
+
+      if (!display.length) {
+        content.innerHTML = `<p class="genres-empty">沒有符合的書籍</p>`;
+        return;
+      }
+
+      /* 熱門分類卡片（搜尋時隱藏） */
+      const hotHTML = !q ? `
+        <p class="genres-section-title">熱門分類</p>
+        <div class="genre-top-grid">
+          ${display.slice(0, 4).map(([g, list]) => `
+            <button class="genre-top-card" type="button" data-genre="${esc(g)}" aria-label="篩選 ${esc(g)}">
+              <div class="genre-top-card__info">
+                <p class="genre-top-card__name">${esc(g)}</p>
+                <p class="genre-top-card__count">${list.length} 本</p>
+              </div>
+              <div class="genre-top-card__covers" aria-hidden="true">
+                ${list.slice(0, 3).map((e, i) => `<div class="genre-top-mini" style="--mi:${i}">${coverHTML(e)}</div>`).join("")}
+              </div>
+            </button>
+          `).join("")}
+        </div>` : "";
+
+      /* 各分類橫向滑動區 */
+      const sectionsHTML = display.map(([g, list]) => `
+        <div class="genre-scroll-section" id="genre-${esc(g)}">
+          <div class="genre-scroll-header">
+            <p class="genre-scroll-name">${esc(g)}</p>
+            <button class="genre-see-all" type="button" data-genre="${esc(g)}">查看全部 ›</button>
+          </div>
+          <div class="genre-scroll-row">
+            ${list.map(e => `<a class="genre-scroll-item" href="#/entry/${encodeURIComponent(e.id)}">
+              ${coverHTML(e)}
+              <p class="genre-scroll-title">${esc(e.title)}</p>
+            </a>`).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      content.innerHTML = hotHTML + sectionsHTML;
+
+      /* 熱門卡片與「查看全部」→ 切換 chip */
+      content.querySelectorAll(".genre-top-card, .genre-see-all").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const g = btn.dataset.genre;
+          app.querySelectorAll(".genre-filter-chip").forEach(c => {
+            const active = c.dataset.genre === g;
+            c.classList.toggle("is-active", active);
+            c.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          renderContent(g, app.querySelector(".genres-search")?.value || "");
+          app.querySelector(`.genre-filter-chip[data-genre="${g}"]`)
+            ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        });
+      });
+    }
+
+    /* 初始渲染 */
+    renderContent("", "");
+
+    /* 搜尋輸入 */
+    app.querySelector(".genres-search").addEventListener("input", e => {
+      const active = app.querySelector(".genre-filter-chip.is-active");
+      renderContent(active?.dataset.genre || "", e.target.value);
+    });
+
+    /* 篩選 chip 點擊 */
+    app.querySelectorAll(".genre-filter-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        app.querySelectorAll(".genre-filter-chip").forEach(c => {
+          c.classList.remove("is-active");
+          c.setAttribute("aria-selected", "false");
+        });
+        chip.classList.add("is-active");
+        chip.setAttribute("aria-selected", "true");
+        renderContent(chip.dataset.genre, app.querySelector(".genres-search")?.value || "");
+      });
+    });
   }
 
   /* ------------------------------------------------------------------
@@ -965,6 +1087,49 @@ function startDanmaku() {
   /* ------------------------------------------------------------------
    * 每月閱讀統計（queenie）
    * ------------------------------------------------------------------ */
+  function renderMonthly(id) {
+    const p = PEOPLE[id];
+    if (!p) { go('#/'); return; }
+    setChrome('owner', id);
+    document.title = `每月紀錄 · ${p.name} · Our Shelves`;
+    const mine = byDateDesc(entries.filter(e => e.owner === id));
+    const counts = {};
+    mine.forEach(e => {
+      if (!e.date) return;
+      const ym = e.date.slice(0, 7);
+      counts[ym] = (counts[ym] || 0) + 1;
+    });
+    const recorded = Object.keys(counts).sort();
+    let chartHTML = '<p class="empty">還沒有紀錄。</p>';
+    if (recorded.length) {
+      const months = [];
+      let [y, mo] = recorded[0].split('-').map(Number);
+      const [endY, endMo] = recorded[recorded.length - 1].split('-').map(Number);
+      while (y < endY || (y === endY && mo <= endMo)) {
+        months.push(`${y}-${String(mo).padStart(2, '0')}`);
+        if (++mo > 12) { mo = 1; y++; }
+      }
+      const maxC = Math.max(...months.map(m => counts[m] || 0), 1);
+      chartHTML = `<div class="monthly-chart monthly-chart--full">
+        ${months.map(m => {
+          const n = counts[m] || 0;
+          return `<div class="month-row">
+            <span class="month-label">${m.replace('-', '/')}</span>
+            <div class="month-bar-wrap"><div class="month-bar" style="width:${Math.round(n / maxC * 100)}%"></div></div>
+            <span class="month-count">${n || ''}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }
+    app.innerHTML = `
+      <section class="monthly-page">
+        <a class="back" href="#/${esc(id)}">← ${esc(p.name)}'s page</a>
+        <p class="eyebrow">每月紀錄</p>
+        <h1 class="monthly-page__title">${esc(p.name)} 的閱讀紀錄</h1>
+        ${chartHTML}
+      </section>`;
+  }
+
   function monthlyStatsHTML(ownerEntries) {
     const counts = {};
     ownerEntries.forEach(e => {
@@ -1018,6 +1183,7 @@ function startDanmaku() {
       }
       renderGenres();
     }
+    else if (PEOPLE[a] && b === 'monthly') renderMonthly(a);
     else if (PEOPLE[a]) renderOwner(a);
     else renderHome();
     window.scrollTo({ top: 0 });
@@ -1036,6 +1202,8 @@ function startDanmaku() {
   const loginDialog = $('#login-dialog');
   const loginForm = $('#login-form');
   const loginStatus = $('#login-status');
+  const registerForm = $('#register-form');
+  const registerStatus = $('#register-status');
   const accountDialog = $('#account-dialog');
   const accountForm = $('#account-form');
   const accountStatus = $('#account-status');
@@ -1074,6 +1242,20 @@ function startDanmaku() {
     });
   }
 
+  function switchAuthTab(tab) {
+    const isLogin = tab === 'login';
+    loginDialog.querySelectorAll('[data-auth-tab]').forEach(b => {
+      const active = b.dataset.authTab === tab;
+      b.classList.toggle('auth-tab--active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    loginForm.hidden = !isLogin;
+    registerForm.hidden = isLogin;
+    loginStatus.textContent = '';
+    registerStatus.textContent = '';
+    setTimeout(() => (isLogin ? loginForm : registerForm).elements.email.focus(), 0);
+  }
+
   authBtn.addEventListener('click', () => {
     if (myId) {
       accountForm.reset();
@@ -1082,9 +1264,9 @@ function startDanmaku() {
       accountDialog.showModal();
     } else {
       loginForm.reset();
-      loginStatus.textContent = '';
+      registerForm.reset();
+      switchAuthTab('login');
       loginDialog.showModal();
-      loginForm.elements.email.focus();
     }
   });
 
@@ -1119,6 +1301,44 @@ function startDanmaku() {
   });
 
   loginDialog.querySelector('[data-cancel]').addEventListener('click', () => loginDialog.close());
+
+  loginDialog.querySelectorAll('[data-auth-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const srcEmail = btn.dataset.authTab === 'register'
+        ? loginForm.elements.email.value
+        : registerForm.elements.email.value;
+      switchAuthTab(btn.dataset.authTab);
+      const target = btn.dataset.authTab === 'login' ? loginForm : registerForm;
+      if (srcEmail) target.elements.email.value = srcEmail;
+    });
+  });
+
+  registerForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const email = registerForm.elements.email.value.trim();
+    const password = registerForm.elements.password.value;
+    const confirm = registerForm.elements.confirm.value;
+    if (password !== confirm) { registerStatus.textContent = '兩次輸入的密碼不一樣。'; return; }
+    const btn = registerForm.querySelector('[type="submit"]');
+    btn.disabled = true;
+    registerStatus.textContent = '建立中…';
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: location.origin + location.pathname }
+    });
+    btn.disabled = false;
+    if (error) { registerStatus.textContent = `建立失敗：${error.message}`; return; }
+    if (data.session) {
+      loginDialog.close();
+    } else {
+      registerStatus.textContent = `已寄出確認信到 ${email}，請點信裡的連結完成帳號建立。`;
+      registerForm.reset();
+      registerForm.elements.email.value = email;
+    }
+  });
+
+  registerForm.querySelector('[data-cancel]').addEventListener('click', () => loginDialog.close());
 
   accountForm.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -1164,7 +1384,7 @@ function startDanmaku() {
     if (!owner_id || !name) return;
     if (PEOPLE[owner_id]) { addOwnerStatus.textContent = '這個 ID 已經存在。'; return; }
     addOwnerStatus.textContent = '儲存中…';
-    const { error } = await sb.from('owners').insert({ owner: owner_id, name, bio });
+    const { error } = await sb.from('owners').insert({ owner: owner_id, name, bio, user_id: myId });
     if (error) { addOwnerStatus.textContent = '新增失敗：' + error.message; return; }
     PEOPLE[owner_id] = { name, bio };
     addOwnerDialog.close();
@@ -1316,7 +1536,7 @@ function startDanmaku() {
     } else if (t.dataset.delete) {
       removeEntry(t.dataset.delete);
     } else if (t.hasAttribute('data-add-owner')) {
-      if (canEdit()) openAddOwnerDialog(); else authBtn.click();
+      if (myId) openAddOwnerDialog(); else authBtn.click();
     } else if (t.hasAttribute('data-cr-edit')) {
       const block = t.closest('[data-cr-owner]');
       if (block) block.innerHTML = crEditHTML(block.dataset.crOwner);
