@@ -847,6 +847,22 @@ body[data-view="owner"] {
     height: calc(100svh + 50px);
 }
 
+/* 子頁（閱讀紀錄、每月統計、單篇）不固定高度，恢復正常捲動 */
+body[data-view="owner"]:has(.records-page),
+body[data-view="owner"]:has(.monthly-page),
+body[data-view="owner"]:has(.entry) {
+    overflow: auto;
+    height: auto;
+}
+
+body[data-view="owner"]:has(.records-page) .panel,
+body[data-view="owner"]:has(.monthly-page) .panel,
+body[data-view="owner"]:has(.entry) .panel {
+    height: auto;
+    min-height: calc(100svh - var(--header-h));
+    overflow: visible;
+}
+
 /* 切換書架主人時的頁面進場動畫 */
 @keyframes owner-from-right {
     from { opacity: 0; transform: translateX(48px); }
@@ -2103,6 +2119,7 @@ dialog {
 .records-page {
     padding: 48px var(--panel-x) 80px;
     max-width: 720px;
+    margin: 0 auto;
 }
 
 .records-page__title {
