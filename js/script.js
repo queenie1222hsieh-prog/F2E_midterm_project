@@ -559,7 +559,8 @@ function startDanmaku() {
             ${legacy.length ? `<button class="btn btn--ghost" type="button" data-import>匯入這台瀏覽器的舊資料（${legacy.length} 筆）</button>` : ''}
           </div>` : ''}
           <div class="monthly-link-wrap">
-            <a class="btn btn--ghost" href="#/${id}/monthly">每月紀錄</a>
+            <a class="btn btn--ghost" href="#/${id}/records">閱讀紀錄</a>
+            <a class="btn btn--ghost" href="#/${id}/monthly">每月統計</a>
           </div>
         </aside>
         <div class="wall-wrap">
@@ -1130,6 +1131,73 @@ function startDanmaku() {
       </section>`;
   }
 
+  /* ------------------------------------------------------------------
+   * 閱讀紀錄：依月份分組列出所有紀錄
+   * ------------------------------------------------------------------ */
+  function renderRecords(id) {
+    const p = PEOPLE[id];
+    if (!p) { go('#/'); return; }
+    setChrome('owner', id);
+    document.title = `閱讀紀錄 · ${p.name} · Our Shelves`;
+
+    const mine = byDateDesc(entries.filter(e => e.owner === id && e.date));
+    const books = mine.filter(e => e.type === 'book').length;
+    const movies = mine.filter(e => e.type === 'movie').length;
+
+    // 依年月分組
+    const byYM = {};
+    mine.forEach(e => {
+      const ym = e.date.slice(0, 7);
+      if (!byYM[ym]) byYM[ym] = [];
+      byYM[ym].push(e);
+    });
+    const sortedYM = Object.keys(byYM).sort().reverse();
+
+    const recordItemHTML = (e) => {
+      const url = safeUrl(e.cover);
+      const [ca, cb] = PALETTES[hash(e.title) % PALETTES.length];
+      const coverThumb = url
+        ? `<div class="cover cover--img record-cover" style="background-image:url('${url}')" role="img" aria-label="${esc(e.title)}"></div>`
+        : `<div class="cover record-cover" style="background:linear-gradient(160deg,${ca},${cb})"><span class="cover__title">${esc(e.title)}</span></div>`;
+      const dateShort = e.date.slice(5).replace('-', '/');  // MM/DD
+      return `<a class="record-item" href="#/entry/${encodeURIComponent(e.id)}" aria-label="${esc(e.title)}">
+        <div class="record-item__cover">${coverThumb}</div>
+        <div class="record-item__info">
+          <p class="record-item__title">${esc(e.title)}</p>
+          ${e.creator ? `<p class="record-item__meta">${esc(e.creator)}</p>` : ''}
+        </div>
+        <div class="record-item__right">
+          <span class="record-item__type">${e.type === 'movie' ? '電影' : '書'}</span>
+          ${e.rating ? `<span class="record-item__rating">${'★'.repeat(e.rating)}${'☆'.repeat(5 - e.rating)}</span>` : ''}
+          <span class="record-item__date">${dateShort}</span>
+        </div>
+      </a>`;
+    };
+
+    const monthsHTML = sortedYM.length
+      ? sortedYM.map(ym => {
+          const [y, m] = ym.split('-');
+          return `<div class="records-month">
+            <h2 class="records-month__heading">${y} / ${m}</h2>
+            <div class="records-list">${byYM[ym].map(recordItemHTML).join('')}</div>
+          </div>`;
+        }).join('')
+      : '<p class="empty">還沒有紀錄。</p>';
+
+    app.innerHTML = `
+      <section class="records-page">
+        <a class="back" href="#/${esc(id)}">← ${esc(p.name)}'s page</a>
+        <p class="eyebrow">閱讀紀錄</p>
+        <h1 class="records-page__title">${esc(p.name)} 的閱讀紀錄</h1>
+        <div class="records-stats">
+          <span>書 <strong>${books}</strong></span>
+          <span>電影 <strong>${movies}</strong></span>
+          <span>共 <strong>${mine.length}</strong> 筆</span>
+        </div>
+        ${monthsHTML}
+      </section>`;
+  }
+
   function monthlyStatsHTML(ownerEntries) {
     const counts = {};
     ownerEntries.forEach(e => {
@@ -1184,6 +1252,7 @@ function startDanmaku() {
       renderGenres();
     }
     else if (PEOPLE[a] && b === 'monthly') renderMonthly(a);
+    else if (PEOPLE[a] && b === 'records') renderRecords(a);
     else if (PEOPLE[a]) renderOwner(a);
     else renderHome();
     window.scrollTo({ top: 0 });
