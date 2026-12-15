@@ -17,6 +17,55 @@
     : null;
 
   /* ------------------------------------------------------------------
+   * UI 工具：站內提示（toast）與確認框，取代所有 alert / confirm
+   * ------------------------------------------------------------------ */
+  const _toastEl = (() => {
+    const el = document.createElement('div');
+    el.id = 'os-toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+    return el;
+  })();
+  let _toastTimer = null;
+  function showToast(msg) {
+    _toastEl.textContent = msg;
+    _toastEl.className = 'os-toast os-toast--show';
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => { _toastEl.className = 'os-toast'; }, 3500);
+  }
+
+  const _confirmEl = (() => {
+    const el = document.createElement('dialog');
+    el.id = 'os-confirm';
+    el.innerHTML = '<p class="os-confirm__msg"></p>'
+      + '<div class="os-confirm__actions">'
+      + '<button class="btn btn--ghost" data-confirm-cancel>取消</button>'
+      + '<button class="btn" data-confirm-ok>確定</button>'
+      + '</div>';
+    document.body.appendChild(el);
+    return el;
+  })();
+  function showConfirm(msg) {
+    _confirmEl.querySelector('.os-confirm__msg').textContent = msg;
+    _confirmEl.showModal();
+    _confirmEl.querySelector('[data-confirm-cancel]').focus();
+    return new Promise(resolve => {
+      function cleanup() {
+        _confirmEl.removeEventListener('click', onClick);
+        _confirmEl.removeEventListener('cancel', onCancel);
+      }
+      function onClick(e) {
+        if (e.target.closest('[data-confirm-ok]')) { cleanup(); _confirmEl.close(); resolve(true); }
+        else if (e.target.closest('[data-confirm-cancel]')) { cleanup(); _confirmEl.close(); resolve(false); }
+      }
+      function onCancel() { cleanup(); resolve(false); }
+      _confirmEl.addEventListener('click', onClick);
+      _confirmEl.addEventListener('cancel', onCancel);
+    });
+  }
+
+  /* ------------------------------------------------------------------
    * 資料：存在 Supabase，瀏覽器另存一份快取，打開時先顯示快取再更新。
    * ------------------------------------------------------------------ */
   const CACHE_KEY = 'ourshelves.cache.v3';
@@ -607,6 +656,7 @@ function startDanmaku() {
     if (!wrap) return;
     wrap.innerHTML = field === 'name'
       ? `<input class="edit-inline-input" type="text" value="${esc(current)}" maxlength="40" autocomplete="off">
+         <span class="field-error profile-edit-error" hidden></span>
          <div class="edit-inline-actions">
            <button class="btn" type="button" data-save-profile="${field}">儲存</button>
            <button class="btn btn--ghost" type="button" data-cancel-profile>取消</button>
@@ -628,11 +678,15 @@ function startDanmaku() {
     const input = profile.querySelector('.edit-inline-input');
     if (!input) return;
     const newVal = input.value.trim();
-    if (field === 'name' && !newVal) return;
+    if (field === 'name' && !newVal) {
+      const errEl = profile.querySelector('.profile-edit-error');
+      if (errEl) { errEl.textContent = '請填寫名字'; errEl.hidden = false; }
+      return;
+    }
     const saveBtn = profile.querySelector(`[data-save-profile="${field}"]`);
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '儲存中…'; }
     const { error } = await sb.from('owners').update({ [field]: newVal }).eq('owner', ownerId);
-    if (error) { alert('儲存失敗：' + error.message); if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '儲存'; } return; }
+    if (error) { showToast('儲存失敗：' + error.message); if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '儲存'; } return; }
     PEOPLE[ownerId][field] = newVal;
     renderOwner(ownerId);
   }
@@ -971,7 +1025,7 @@ function startDanmaku() {
   }
 
   async function submitRec(d, form) {
-    if (!sb) { alert('需要資料庫連線。'); return; }
+    if (!sb) { showToast('需要資料庫連線。'); return; }
     const btn = form.querySelector('[type=submit]');
     btn.disabled = true; btn.textContent = '送出中…';
     const { data, error } = await sb.from('recommendations').insert({
@@ -981,7 +1035,7 @@ function startDanmaku() {
       nickname: d.nickname.slice(0, 30)
     }).select('title, creator, review, nickname, created_at').single();
     btn.disabled = false; btn.textContent = '送出推薦';
-    if (error) { alert('送出失敗：' + error.message); return; }
+    if (error) { showToast('送出失敗：' + error.message); return; }
     form.reset();
     const list = app.querySelector('.rec-list');
     if (list) {
@@ -1162,9 +1216,13 @@ function startDanmaku() {
       if (card) openModal(card.dataset.genre);
     });
 
-    /* Modal 內書籍點擊 → 關閉 Modal 後跳轉（href 自動處理） */
+    /* Modal 內書籍點擊 → 先關閉 modal 還原 overflow，href 負責跳頁 */
+    document.getElementById("genre-modal-books").addEventListener("click", e => {
+      if (e.target.closest(".genre-modal__item")) closeModal();
+    });
+    /* 點遮罩關閉 */
     document.getElementById("genre-modal").addEventListener("click", e => {
-      if (e.target === e.currentTarget) closeModal();   /* 點遮罩關閉 */
+      if (e.target === e.currentTarget) closeModal();
     });
     document.getElementById("genre-modal-close").addEventListener("click", closeModal);
 
@@ -1190,28 +1248,32 @@ function startDanmaku() {
   }
 
   async function loadComments(entryId) {
-    if (!sb) return [];
+    if (!sb) return null;
     try {
       const { data, error } = await sb.from("comments")
         .select("nickname, message, created_at")
         .eq("entry_id", entryId)
         .order("created_at", { ascending: true });
-      if (error) return [];
+      if (error) return null;
       return data || [];
-    } catch (_) { return []; }
+    } catch (_) { return null; }
   }
 
   async function loadCommentsSection(entryId) {
     const list = app.querySelector(".comment-list");
     if (!list) return;
     const comments = await loadComments(entryId);
-    list.innerHTML = comments.length
-      ? comments.map(stickyHTML).join("")
-      : `<p class="empty comments__empty">還沒有留言，來第一個留言吧。</p>`;
+    if (comments === null) {
+      list.innerHTML = `<p class="empty comments__empty">留言載入失敗，請重新整理。</p>`;
+    } else {
+      list.innerHTML = comments.length
+        ? comments.map(stickyHTML).join("")
+        : `<p class="empty comments__empty">還沒有留言，來第一個留言吧。</p>`;
+    }
   }
 
   async function submitComment(entryId, nickname, message, f) {
-    if (!sb) { alert("留言功能需要資料庫連線。"); return; }
+    if (!sb) { showToast("留言功能需要資料庫連線。"); return; }
     const btn = f.querySelector("[type=submit]");
     btn.disabled = true;
     const { data, error } = await sb.from("comments").insert({
@@ -1220,7 +1282,7 @@ function startDanmaku() {
       message: message.slice(0, 500)
     }).select("nickname, message, created_at").single();
     btn.disabled = false;
-    if (error) { alert("留言失敗：" + error.message); return; }
+    if (error) { showToast("留言失敗：" + error.message); return; }
     f.reset();
     const list = app.querySelector(".comment-list");
     if (list) {
@@ -1731,6 +1793,10 @@ function startDanmaku() {
    * ------------------------------------------------------------------ */
   function openDialog(entry, ownerDefault) {
     form.reset();
+    const entryStatus = document.getElementById('entry-status');
+    if (entryStatus) entryStatus.textContent = '';
+    const titleErr = document.getElementById('title-error');
+    if (titleErr) titleErr.hidden = true;
     editingId = entry ? entry.id : null;
     $('#dialog-title').textContent = entry ? '編輯紀錄' : '新增一筆';
     const ownerSel = form.elements.owner;
@@ -1761,7 +1827,13 @@ function startDanmaku() {
       quote: (fd.quote || '').trim(),
       genre: (fd.genre || '').trim()
     };
-    if (!data.title) return;
+    if (!data.title) {
+      const errEl = document.getElementById('title-error');
+      if (errEl) { errEl.textContent = '請填寫標題'; errEl.hidden = false; }
+      form.elements.title.focus();
+      form.elements.title.addEventListener('input', () => { if (errEl) errEl.hidden = true; }, { once: true });
+      return;
+    }
 
     const id = editingId;
     const btn = form.querySelector('[type="submit"]');
@@ -1770,7 +1842,11 @@ function startDanmaku() {
       ? await sb.from('entries').update(data).eq('id', id).select().single()
       : await sb.from('entries').insert(data).select().single();
     btn.disabled = false;
-    if (error) { alert(`儲存失敗：${error.message}`); return; }
+    if (error) {
+      const statusEl = document.getElementById('entry-status');
+      if (statusEl) statusEl.textContent = `儲存失敗：${error.message}`;
+      return;
+    }
 
     const saved = fromRow(row);
     entries = id ? entries.map(e => (e.id === id ? saved : e)) : [saved, ...entries];
@@ -1784,9 +1860,10 @@ function startDanmaku() {
 
   async function removeEntry(id) {
     const e = entries.find(x => x.id === id);
-    if (!e || !canEdit(e.owner) || !confirm(`確定要刪除「${e.title}」嗎？這個動作無法復原。`)) return;
+    if (!e || !canEdit(e.owner)) return;
+    if (!await showConfirm(`確定要刪除「${e.title}」嗎？這個動作無法復原。`)) return;
     const { data, error } = await sb.from('entries').delete().eq('id', id).select('id');
-    if (error || !data.length) { alert(`刪除失敗：${error ? error.message : '沒有權限刪除這筆紀錄'}`); return; }
+    if (error || !data.length) { showToast(`刪除失敗：${error ? error.message : '沒有權限刪除這筆紀錄'}`); return; }
     entries = entries.filter(x => x.id !== id);
     writeCache();
     homeIndex = null;
@@ -1813,7 +1890,8 @@ function startDanmaku() {
 
   async function importLegacy() {
     const list = legacyEntries();
-    if (!list.length || !confirm(`要把這台瀏覽器裡的 ${list.length} 筆舊紀錄匯入雲端嗎？`)) return;
+    if (!list.length) return;
+    if (!await showConfirm(`要把這台瀏覽器裡的 ${list.length} 筆舊紀錄匯入雲端嗎？`)) return;
     const rows = list.map(e => ({
       owner: e.owner,
       type: e.type === 'movie' ? 'movie' : 'book',
@@ -1826,13 +1904,13 @@ function startDanmaku() {
       quote: e.quote || ''
     }));
     const { error } = await sb.from('entries').insert(rows);
-    if (error) { alert(`匯入失敗：${error.message}`); return; }
+    if (error) { showToast(`匯入失敗：${error.message}`); return; }
     /* 匯入成功的從舊資料移除，避免重複匯入 */
     const done = new Set(list.map(e => e.id));
     try {
       localStorage.setItem(LEGACY_KEY, JSON.stringify(readLegacy().filter(e => !done.has(e.id))));
     } catch (_) { /* 隱私模式等情況略過 */ }
-    alert(`已匯入 ${list.length} 筆。`);
+    showToast(`已匯入 ${list.length} 筆。`);
     await refresh();
   }
 
@@ -1883,14 +1961,14 @@ function startDanmaku() {
       if (block) block.outerHTML = crBlockHTML(owner);
     } else if (t.dataset.crDelete) {
       const owner = t.dataset.crDelete;
-      if (confirm('確定移除正在閱讀的書？')) {
-        sb.from('current_reading').delete().eq('owner', owner).then(({ error }) => {
-          if (error) { alert('移除失敗：' + error.message); return; }
-          delete currentReadings[owner];
-          const block = app.querySelector(`[data-cr-owner="${owner}"]`);
-          if (block) block.outerHTML = crBlockHTML(owner);
-        });
-      }
+      (async () => {
+        if (!await showConfirm('確定移除正在閱讀的書？')) return;
+        const { error } = await sb.from('current_reading').delete().eq('owner', owner);
+        if (error) { showToast('移除失敗：' + error.message); return; }
+        delete currentReadings[owner];
+        const block = app.querySelector(`[data-cr-owner="${owner}"]`);
+        if (block) block.outerHTML = crBlockHTML(owner);
+      })();
     } else if (t.hasAttribute('data-edit-name')) {
       showProfileEdit('name');
     } else if (t.hasAttribute('data-edit-bio')) {
@@ -1913,7 +1991,7 @@ function startDanmaku() {
       if (d.total_pages) row.total_pages = Number(d.total_pages);
       row.updated_at = new Date().toISOString();
       sb.from('current_reading').upsert(row, { onConflict: 'owner' }).then(({ error }) => {
-        if (error) { alert('儲存失敗：' + error.message); return; }
+        if (error) { showToast('儲存失敗：' + error.message); return; }
         currentReadings[owner] = row;
         const block = app.querySelector(`[data-cr-owner="${owner}"]`);
         if (block) block.outerHTML = crBlockHTML(owner);
