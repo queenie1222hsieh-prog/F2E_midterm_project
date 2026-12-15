@@ -277,6 +277,8 @@
   }
 
   function renderHome() {
+    /* 登入的書架主人且資料已載入，看個人化首頁 */
+    if (me && PEOPLE[me]) { renderLoggedInHome(); return; }
     setChrome('home');
     homeList = [...entries].sort(() => Math.random() - 0.5);
     if (!homeList.length) {
@@ -340,6 +342,92 @@
       io.observe(ssInner);
     }
     requestAnimationFrame(tickParallax);
+  }
+
+  /* ------------------------------------------------------------------
+   * 登入後首頁（Item 2 + 6）：個人書櫃摘要 + 隨機推薦
+   * ------------------------------------------------------------------ */
+  function renderLoggedInHome() {
+    currentOwner = me;
+    setChrome('home');
+    document.title = 'Our Shelves';
+
+    const p = PEOPLE[me];
+    const mine = byDateDesc(entries.filter(e => e.owner === me));
+    const books  = mine.filter(e => e.type === 'book').length;
+    const movies = mine.length - books;
+    const recent = mine.slice(0, 5);
+    const others = Object.keys(PEOPLE).filter(id => id !== me);
+
+    app.innerHTML = `
+      <section class="my-home" aria-label="我的首頁">
+        <div class="my-home__header">
+          <div class="my-home__heading">
+            <p class="eyebrow">My Shelf</p>
+            <h1 class="my-home__name">${esc(p.name)}</h1>
+            <p class="my-home__stats">${books} 本書・${movies} 部電影</p>
+          </div>
+          <div class="my-home__actions">
+            <a class="btn" href="#/${me}">書架</a>
+            <button class="btn btn--ghost" type="button" data-add>＋ 新增一筆</button>
+            <a class="btn btn--ghost" href="#/${me}/records">閱讀紀錄</a>
+          </div>
+        </div>
+
+        ${recent.length ? `
+        <div class="my-home__section">
+          <p class="my-home__section-title">最近讀過</p>
+          <div class="my-home__recent">
+            ${recent.map(e => `<a class="my-home__recent-item" href="#/entry/${encodeURIComponent(e.id)}" title="${esc(e.title)}">${coverHTML(e)}</a>`).join('')}
+          </div>
+        </div>` : ''}
+
+        <div class="my-home__section">
+          <p class="my-home__section-title">今日推薦</p>
+          <div class="my-home__pick-wrap" id="my-home-pick">
+            <p class="my-home__pick-loading">載入中…</p>
+          </div>
+          <a class="my-home__pick-more" href="#/picks">看所有 Picks →</a>
+        </div>
+
+        ${others.length ? `
+        <div class="my-home__section">
+          <p class="my-home__section-title">也逛逛</p>
+          <div class="my-home__other-shelves">
+            ${others.map(shelfEntryCardHTML).join('')}
+          </div>
+        </div>` : ''}
+      </section>`;
+
+    loadMyHomePick();
+  }
+
+  async function loadMyHomePick() {
+    const wrap = document.getElementById('my-home-pick');
+    if (!wrap || !sb) {
+      if (wrap) wrap.innerHTML = '<p class="empty">需要資料庫連線。</p>';
+      return;
+    }
+    try {
+      const { data, error } = await sb.from('recommendations')
+        .select('title, creator, review, nickname, created_at')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      if (!data.length) {
+        wrap.innerHTML = '<p class="empty">還沒有推薦，<a href="#/picks">來第一個</a>。</p>';
+        return;
+      }
+      const r = data[Math.floor(Math.random() * data.length)];
+      wrap.innerHTML = `<div class="my-home__pick-card">
+        <p class="my-home__pick-title">${esc(r.title)}</p>
+        ${r.creator ? `<p class="my-home__pick-creator">${esc(r.creator)}</p>` : ''}
+        <p class="my-home__pick-review">"${esc(r.review)}"</p>
+        <p class="my-home__pick-by">— ${esc(r.nickname)}</p>
+      </div>`;
+    } catch (err) {
+      wrap.innerHTML = `<p class="empty">無法載入推薦。</p>`;
+    }
   }
 
   /* 自動輪播：滑鼠停在書架上、用鍵盤操作、開著對話框或切到別的分頁時暫停 */

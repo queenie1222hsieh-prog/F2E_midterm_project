@@ -3129,6 +3129,140 @@ textarea.rec-input {
     opacity: 0.7;
 }
 
+/* ── 登入後首頁 (my-home) ───────────────────────────────── */
+
+.my-home {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px var(--panel-x) 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+}
+
+.my-home__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.my-home__name {
+    font-size: var(--sz-md);
+    font-weight: 700;
+    margin: 4px 0 6px;
+}
+
+.my-home__stats {
+    color: var(--muted);
+    font-size: var(--sz-sm);
+    margin: 0;
+}
+
+.my-home__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.my-home__section-title {
+    font-size: var(--sz-sm);
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 0 0 14px;
+}
+
+/* 最近讀過：橫向捲動的書封列 */
+.my-home__recent {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+}
+
+.my-home__recent-item {
+    flex: 0 0 72px;
+    width: 72px;
+    height: 100px;
+    border-radius: 4px;
+    overflow: hidden;
+    display: block;
+    text-decoration: none;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.my-home__recent-item:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+}
+
+/* 今日推薦卡片 */
+.my-home__pick-loading {
+    color: var(--muted);
+    font-size: var(--sz-sm);
+    margin: 0;
+}
+
+.my-home__pick-card {
+    background: var(--yellow);
+    border-radius: 8px;
+    padding: 22px 26px;
+}
+
+.my-home__pick-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 4px;
+}
+
+.my-home__pick-creator {
+    font-size: var(--sz-sm);
+    color: var(--muted);
+    margin: 0 0 14px;
+}
+
+.my-home__pick-review {
+    font-style: italic;
+    line-height: 1.65;
+    margin: 0 0 12px;
+    overflow-wrap: anywhere;
+}
+
+.my-home__pick-by {
+    font-size: var(--sz-sm);
+    color: var(--muted);
+    margin: 0;
+}
+
+.my-home__pick-more {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: var(--sz-sm);
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.my-home__pick-more:hover {
+    color: var(--ink);
+    text-decoration: underline;
+}
+
+/* 也逛逛：縮小版的 shelf-entry 卡片列 */
+.my-home__other-shelves {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.my-home__other-shelves .shelf-entry {
+    flex: 1 1 240px;
+    max-width: 400px;
+}
+
 /* ── Currently Reading ──────────────────────────────────── */
 
 .cr-block {
