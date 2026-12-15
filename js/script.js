@@ -354,55 +354,84 @@
 
     const p = PEOPLE[me];
     const mine = byDateDesc(entries.filter(e => e.owner === me));
-    const books  = mine.filter(e => e.type === 'book').length;
-    const movies = mine.length - books;
-    const recent = mine.slice(0, 5);
     const others = Object.keys(PEOPLE).filter(id => id !== me);
 
+    /* 輪播書單：用自己的書，不夠 2 本就補上全站的 */
+    homeList = mine.length >= 2
+      ? [...mine].sort(() => Math.random() - 0.5)
+      : [...entries].sort(() => Math.random() - 0.5);
+    if (homeIndex === null || homeIndex >= homeList.length) homeIndex = 0;
+
     app.innerHTML = `
-      <section class="my-home" aria-label="我的首頁">
+      <section class="home home--mine" aria-label="${esc(p.name)}的書架">
 
-        <!-- 左側：個人資訊 + 最近讀過 -->
-        <aside class="my-home__aside">
-          <div class="my-home__heading">
-            <p class="eyebrow">My Shelf</p>
-            <h1 class="my-home__name">${esc(p.name)}</h1>
-            <p class="my-home__stats">${books} 本書・${movies} 部電影</p>
+        <!-- hero：書封輪播，沿用非登入首頁的完整結構 -->
+        <div class="home-hero-wrap">
+          <h1 class="home-hero">${esc(p.name)}'s Shelf</h1>
+          <div class="shelf">
+            ${homeList.map((e, i) => `<button class="book" type="button" data-i="${i}">${coverHTML(e)}</button>`).join('')}
           </div>
-          <div class="my-home__actions">
-            <a class="btn" href="#/${me}">書架</a>
-            <button class="btn btn--ghost" type="button" data-add>＋ 新增一筆</button>
-            <a class="btn btn--ghost" href="#/${me}/records">閱讀紀錄</a>
+          <div class="scroll-hint" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
           </div>
-          ${recent.length ? `
-          <div class="my-home__section">
-            <p class="my-home__section-title">最近讀過</p>
-            <div class="my-home__recent">
-              ${recent.map(e => `<a class="my-home__recent-item" href="#/entry/${encodeURIComponent(e.id)}" title="${esc(e.title)}">${coverHTML(e)}</a>`).join('')}
-            </div>
-          </div>` : ''}
-        </aside>
+        </div>
 
-        <!-- 右側：推薦 + 也逛逛 -->
-        <div class="my-home__main">
-          <div class="my-home__section">
-            <p class="my-home__section-title">今日推薦</p>
-            <div class="my-home__pick-wrap" id="my-home-pick">
-              <p class="my-home__pick-loading">載入中…</p>
+        <!-- 下方操作區 -->
+        <div class="my-home-lower">
+          <div class="my-home-lower__inner">
+
+            <!-- 新增一筆：主要大按鈕 -->
+            <button class="my-home-add" type="button" data-add aria-label="新增書或電影">
+              <span class="my-home-add__icon" aria-hidden="true">＋</span>
+              <span class="my-home-add__text">
+                <span class="my-home-add__label">新增一筆</span>
+                <span class="my-home-add__sub">書、電影、任何你想記錄的</span>
+              </span>
+            </button>
+
+            <!-- 今日推薦 + 也逛逛 並排 -->
+            <div class="my-home-lower__grid">
+
+              <div class="my-home-lower__col">
+                <p class="my-home__section-title">今日推薦</p>
+                <div class="my-home__pick-wrap" id="my-home-pick">
+                  <p class="my-home__pick-loading">載入中…</p>
+                </div>
+                <a class="my-home__pick-more" href="#/picks">看所有 Picks →</a>
+              </div>
+
+              ${others.length ? `
+              <div class="my-home-lower__col">
+                <p class="my-home__section-title">也逛逛</p>
+                <div class="my-home__other-shelves">
+                  ${others.map(shelfEntryCardHTML).join('')}
+                </div>
+              </div>` : ''}
+
             </div>
-            <a class="my-home__pick-more" href="#/picks">看所有 Picks →</a>
           </div>
-          ${others.length ? `
-          <div class="my-home__section">
-            <p class="my-home__section-title">也逛逛</p>
-            <div class="my-home__other-shelves">
-              ${others.map(shelfEntryCardHTML).join('')}
-            </div>
-          </div>` : ''}
         </div>
 
       </section>`;
 
+    /* 初始定位不跑動畫 */
+    app.querySelectorAll('.book').forEach(b => { b.style.transition = 'none'; });
+    setHome(homeIndex);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      app.querySelectorAll('.book').forEach(b => { b.style.transition = ''; });
+      startAuto();
+    }));
+
+    /* Hero title click → 滾到下方 */
+    const heroTitle = app.querySelector('.home-hero');
+    const lowerSection = app.querySelector('.my-home-lower');
+    if (heroTitle && lowerSection) {
+      heroTitle.addEventListener('click', () => {
+        lowerSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    requestAnimationFrame(tickParallax);
     loadMyHomePick();
   }
 

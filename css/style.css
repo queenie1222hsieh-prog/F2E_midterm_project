@@ -3129,92 +3129,93 @@ textarea.rec-input {
     opacity: 0.7;
 }
 
-/* ── 登入後首頁 (my-home) ───────────────────────────────── */
+/* ── 登入後首頁 (home--mine / my-home-lower) ────────────── */
 
-/* 兩欄格線：左側 sidebar 固定寬，右側佔剩餘空間 */
-.my-home {
-    display: grid;
-    grid-template-columns: 280px 1fr;
-    gap: 0 56px;
-    align-items: start;
-    padding: 48px var(--panel-x) 80px;
-    max-width: 1200px;
+/* hero 標題縮小一點，避免跟「Our Shelves」版本搶版面 */
+.home--mine .home-hero {
+    font-size: clamp(28px, 3.2vw, 46px);
+}
+
+/* 下方操作區：cream 底，撐滿整個區域 */
+.my-home-lower {
+    width: calc(100% + 2 * var(--panel-x));
+    margin-left: calc(-1 * var(--panel-x));
+    background: var(--cream);
+    border-top: 1px solid var(--line);
+    padding: 56px var(--panel-x) 80px;
+}
+
+.my-home-lower__inner {
+    max-width: 1100px;
     margin: 0 auto;
-}
-
-/* ── 左側 aside ── */
-.my-home__aside {
     display: flex;
     flex-direction: column;
-    gap: 32px;
-    position: sticky;
-    top: calc(var(--header-h) + 24px);
+    gap: 48px;
 }
 
-.my-home__heading {
+/* 新增一筆：全寬大按鈕 */
+.my-home-add {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+    min-height: 160px;
+    background: var(--salmon);
+    border: none;
+    border-radius: 12px;
+    padding: 36px 48px;
+    cursor: pointer;
+    text-align: left;
+    text-decoration: none;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.my-home-add:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 32px rgba(0,0,0,0.08);
+}
+
+.my-home-add__icon {
+    font-size: 48px;
+    line-height: 1;
+    color: var(--ink);
+    flex-shrink: 0;
+    opacity: 0.55;
+}
+
+.my-home-add__text {
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: 6px;
 }
 
-.my-home__name {
+.my-home-add__label {
     font-size: var(--sz-md);
     font-weight: 700;
-    margin: 4px 0 6px;
+    color: var(--ink);
+    display: block;
 }
 
-.my-home__stats {
-    color: var(--muted);
+.my-home-add__sub {
     font-size: var(--sz-sm);
-    margin: 0;
+    color: var(--muted);
+    display: block;
 }
 
-.my-home__actions {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+/* 今日推薦 + 也逛逛並排 */
+.my-home-lower__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
 }
 
-.my-home__actions .btn {
-    width: 100%;
-    text-align: center;
-    justify-content: center;
-}
-
-/* 最近讀過：3 欄書封格 */
 .my-home__section-title {
     font-size: var(--sz-sm);
     color: var(--muted);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     margin: 0 0 14px;
-}
-
-.my-home__recent {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-}
-
-.my-home__recent-item {
-    aspect-ratio: 2 / 3;
-    border-radius: 4px;
-    overflow: hidden;
-    display: block;
-    text-decoration: none;
-    transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-.my-home__recent-item:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 6px 16px rgba(0,0,0,0.12);
-}
-
-/* ── 右側 main ── */
-.my-home__main {
-    display: flex;
-    flex-direction: column;
-    gap: 48px;
 }
 
 /* 今日推薦卡片 */
@@ -3268,35 +3269,25 @@ textarea.rec-input {
     text-decoration: underline;
 }
 
-/* 也逛逛：shelf-entry 卡片橫排 */
+/* 也逛逛書架卡片 */
 .my-home__other-shelves {
     display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 16px;
 }
 
-.my-home__other-shelves .shelf-entry {
-    flex: 1 1 240px;
-}
-
-/* 窄螢幕：回到單欄 */
+/* 窄螢幕：並排改單欄、按鈕縮小 */
 @media (max-width: 820px) {
-    .my-home {
+    .my-home-lower__grid {
         grid-template-columns: 1fr;
-        gap: 40px 0;
     }
-    .my-home__aside {
-        position: static;
+    .my-home-add {
+        min-height: 120px;
+        padding: 28px 28px;
+        gap: 18px;
     }
-    .my-home__actions {
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
-    .my-home__actions .btn {
-        width: auto;
-    }
-    .my-home__recent {
-        grid-template-columns: repeat(5, 1fr);
+    .my-home-add__icon {
+        font-size: 36px;
     }
 }
 
