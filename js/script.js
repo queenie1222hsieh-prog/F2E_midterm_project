@@ -138,6 +138,7 @@
   let autoTimer = null;
   let autoPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let filter = 'all';
+  let bookPage = 0;  // 書架分頁（書模式）
   let currentOwner = null;
   let editingId = null;
 
@@ -523,6 +524,17 @@ function startDanmaku() {
     const books = mine.filter(e => e.type === 'book').length;
     const movies = mine.length - books;
     const shown = mine.filter(e => filter === 'all' || e.type === filter);
+
+    /* 最愛分類：出現最多次的 genre */
+    const genreCount = {};
+    mine.forEach(e => { if (e.genre) { const g = e.genre.trim(); genreCount[g] = (genreCount[g] || 0) + 1; } });
+    const topGenre = Object.entries(genreCount).sort((a, b) => b[1] - a[1])[0] || null;
+
+    /* 評分前 3 名（同分依日期新→舊排） */
+    const topRated = [...mine]
+      .filter(e => e.rating > 0)
+      .sort((a, b) => b.rating - a.rating || (b.date || '').localeCompare(a.date || ''))
+      .slice(0, 3);
     const legacy = canEdit(id) ? legacyEntries() : [];
     const numCols = window.innerWidth > 820 ? 3 : 2;
     const cols = Array.from({ length: numCols }, () => []);
@@ -550,24 +562,73 @@ function startDanmaku() {
             ${canEdit(id) ? `<button class="edit-inline-btn" type="button" data-edit-bio aria-label="編輯簡介">✎</button>` : ''}
           </div>
           ${crBlockHTML(id)}
-          <dl class="stats">
-            <div><dt>讀過的書</dt><dd>${books}</dd></div>
-            <div><dt>看過的電影</dt><dd>${movies}</dd></div>
-          </dl>
+          <div class="owner-badge" aria-label="共 ${mine.length} 筆：書 ${books}、電影 ${movies}">
+            <span class="owner-badge__total">${mine.length}</span>
+            <div class="owner-badge__tooltip">
+              <div class="owner-badge__group">
+                <span class="owner-badge__num">${books}</span>
+                <span class="owner-badge__label">書</span>
+              </div>
+              <div class="owner-badge__group">
+                <span class="owner-badge__num">${movies}</span>
+                <span class="owner-badge__label">電影</span>
+              </div>
+            </div>
+          </div>
+          ${topGenre ? `<div class="profile-stat-block">
+            <p class="profile-stat-block__label">最愛分類</p>
+            <a class="profile-stat-block__value profile-stat-genre" href="#/genres" title="前往書籍分類">${esc(topGenre[0])}<span class="profile-stat-block__sub">${topGenre[1]} 本</span></a>
+          </div>` : ''}
+          ${topRated.length ? `<div class="profile-stat-block">
+            <p class="profile-stat-block__label">評分最高</p>
+            <div class="profile-top3">
+              ${topRated.map((e, i) => `<a class="profile-top3__item" href="#/entry/${encodeURIComponent(e.id)}" title="${esc(e.title)} ${'★'.repeat(e.rating)}">
+                <span class="profile-top3__rank">${i + 1}</span>
+                ${coverHTML(e)}
+              </a>`).join('')}
+            </div>
+          </div>` : ''}
           ${canEdit(id) ? `<div class="profile-actions">
             <button class="btn" type="button" data-add>＋ 新增一筆</button>
             ${legacy.length ? `<button class="btn btn--ghost" type="button" data-import>匯入這台瀏覽器的舊資料（${legacy.length} 筆）</button>` : ''}
           </div>` : ''}
           <div class="monthly-link-wrap">
-            <a class="btn btn--ghost" href="#/${id}/monthly">每月紀錄</a>
+            <a class="btn btn--ghost" href="#/${id}/records">閱讀紀錄</a>
           </div>
         </aside>
         <div class="wall-wrap">
-          <div class="masonry" data-wall data-filter="${filter}">
+          ${(filter === 'book' || filter === 'movie') ? (() => {
+            /* 書架／電影格模式：每頁 12 筆（4×3） */
+            const allBooks = mine.filter(e => e.type === filter);
+            const PAGE_SIZE = 12;
+            const totalPages = Math.max(1, Math.ceil(allBooks.length / PAGE_SIZE));
+            if (bookPage >= totalPages) bookPage = totalPages - 1;
+            const pageBooks = allBooks.slice(bookPage * PAGE_SIZE, (bookPage + 1) * PAGE_SIZE);
+            const shelfItems = pageBooks.map(e => {
+              const url = safeUrl(e.cover);
+              const [a, b] = PALETTES[hash(e.title) % PALETTES.length];
+              const bg = url ? `background-image:url('${url}')` : `background:linear-gradient(160deg,${a},${b})`;
+              return `<a class="shelf-item" href="#/entry/${encodeURIComponent(e.id)}" title="${esc(e.title)}">
+                <div class="shelf-item__cover" style="${bg}">
+                  ${!url ? `<span class="shelf-item__title-text">${esc(e.title)}</span>` : ''}
+                </div>
+                <p class="shelf-item__label">${esc(e.title)}</p>
+              </a>`;
+            }).join('');
+            const pagination = totalPages > 1 ? `<div class="bookshelf-pagination">
+              ${Array.from({length: totalPages}, (_, i) =>
+                `<button class="bookshelf-page-btn${i === bookPage ? ' bookshelf-page-btn--active' : ''}" type="button" data-book-page="${i}" aria-label="第 ${i+1} 頁" aria-current="${i === bookPage ? 'page' : 'false'}">${i + 1}</button>`
+              ).join('')}
+            </div>` : '';
+            return `<div class="bookshelf">
+              ${allBooks.length ? `<div class="bookshelf__grid">${shelfItems}</div>` : `<p class="empty">還沒有${filter === 'book' ? '書' : '電影'}。</p>`}
+              ${pagination}
+            </div>`;
+          })() : `<div class="masonry" data-wall data-filter="${filter}">
             ${shown.length
               ? `<div class="masonry__track">${cols.map(c => `<div class="masonry__col">${c.join('')}</div>`).join('')}</div>`
               : loadState === 'ready' ? '<p class="empty">這裡還沒有內容。</p>' : statusHTML()}
-          </div>
+          </div>`}
           <div class="wall-tabs" role="group" aria-label="篩選">
             ${wallTab('all', '全部')}${wallTab('book', '書')}${wallTab('movie', '電影')}
           </div>
@@ -597,7 +658,8 @@ function startDanmaku() {
       c.querySelectorAll('[data-clone]').forEach(n => n.remove());
       c.style.transform = '';
     });
-    if (wall) wall.onwheel = wall.ontouchstart = wall.ontouchmove = null;
+    if (!wall) return;
+    wall.onwheel = wall.ontouchstart = wall.ontouchmove = null;
     wall.querySelectorAll('.wall-arrow').forEach(b => b.remove());
 
     /* wall-wrap 的 wheel 轉發：書籤按鈕上的 wheel 轉發給書牆 */
@@ -701,7 +763,7 @@ function startDanmaku() {
         <div>${coverHTML(e)}</div>
 
         <div class="entry__main">
-          <a class="back" href="#/${esc(e.owner)}">← ${esc(p.name)}'s page</a>
+          <a class="back" href="#/${esc(e.owner)}" aria-label="返回"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L6 10l6 6"/></svg></a>
           <div class="field field--title">
             <span class="field__label">${typeLabel(e.type)}名</span>
             <span class="field__value">${esc(e.title)}</span>
@@ -802,7 +864,7 @@ function startDanmaku() {
   }
 
   function renderAbout() {
-    setChrome('about');
+    setChrome('picks');
     document.title = '推薦書 · Our Shelves';
     app.innerHTML = `
       <section class="recs-page">
@@ -828,56 +890,40 @@ function startDanmaku() {
   }
 
 
-  function donateClick(sourceEl) {
-    const numEl = document.getElementById('donate-num');
-    if (!numEl) return;
-    const n = parseInt(numEl.textContent || '0') + 1;
-    numEl.textContent = n;
-    try { localStorage.setItem('donate-hearts', n); } catch (_) {}
-
-    const cup = document.getElementById('donate-cup');
-    if (cup) { cup.classList.remove('cup-bounce'); void cup.offsetWidth; cup.classList.add('cup-bounce'); }
-
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const icons = ['☕', '♡', '✨', '💛', '📖'];
-    const fly = document.createElement('span');
-    fly.textContent = icons[Math.floor(Math.random() * icons.length)];
-    fly.style.cssText = 'position:fixed;pointer-events:none;z-index:9000;font-size:22px;transition:none;user-select:none';
-    const rect = sourceEl.getBoundingClientRect();
-    fly.style.left = (rect.left + rect.width / 2 - 11) + 'px';
-    fly.style.top  = rect.top + 'px';
-    document.body.appendChild(fly);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      fly.style.transition = 'transform .4s cubic-bezier(.22,1,.36,1), opacity .4s ease .05s';
-      fly.style.transform  = 'translateY(-88px) scale(1.5)';
-      fly.style.opacity    = '0';
-      setTimeout(() => fly.remove(), 450);
-    }));
-  }
-
-  function renderDonate() {
-    setChrome('donate');
-    document.title = 'Donate♡ · Our Shelves';
-    const saved = (() => { try { return parseInt(localStorage.getItem('donate-hearts') || '0'); } catch (_) { return 0; } })();
+  function renderInfo() {
+    setChrome('about');
+    document.title = '關於 · Our Shelves';
     app.innerHTML = `
-      <section class="donate-page">
-        <p class="eyebrow">Donate♡</p>
-        <h1 class="donate-title">請我們喝杯咖啡</h1>
-        <p class="donate-lead">讓兩位窮女大學生可以買更多書跟電影票。Pleaseee donate us.</p>
+      <section class="page about-page">
+        <p class="eyebrow">OurShelves</p>
+        <h1 class="page__title">關於這個書架</h1>
 
-        <div class="coffee-zone">
-          <button class="coffee-cup" type="button" id="donate-cup" aria-label="投一個心意">
-            <span class="cup-emoji">☕</span>
-          </button>
-          <p class="heart-count">已收到 <strong id="donate-num">${saved}</strong> 個心意</p>
-          <button class="btn donate-click-btn" type="button">投一個心意 ♡</button>
+        <div class="about-lead">
+          <p>我們是兩個喜歡讀書和看電影的朋友。某天，我們想找一個地方同時記錄彼此的閱讀與觀影心得，不用截圖傳訊息、不用另外整理筆記——於是有了 OurShelves。</p>
         </div>
 
-      </section>`;
+        <div class="about-sections">
+          <div class="about-section">
+            <h2 class="about-section-title">理念</h2>
+            <p>這裡不是書評網站，也不是社群平台。我們只是想要一個安靜的地方，像真實的書架一樣，收放真正讀過、看過的東西，讓彼此知道對方的閱讀軌跡。</p>
+          </div>
 
-    app.querySelector('.donate-click-btn').addEventListener('click', function () { donateClick(this); });
-    document.getElementById('donate-cup').addEventListener('click', function () { donateClick(this); });
+          <div class="about-section">
+            <h2 class="about-section-title">如何使用</h2>
+            <ul class="about-steps">
+              <li><strong>瀏覽書架</strong> — 在首頁看到兩人最近的紀錄，點進去可以看每本書、每部電影的心得。</li>
+              <li><strong>探索 Genres</strong> — 依類型整理所有作品，方便找到你也感興趣的題材。</li>
+              <li><strong>Picks 推薦</strong> — 不用登入，任何人都可以匿名推薦一本喜歡的書。</li>
+              <li><strong>新增紀錄</strong> — 登入帳號後，即可在自己的書架新增條目與心得。</li>
+            </ul>
+          </div>
+
+          <div class="about-section">
+            <h2 class="about-section-title">關於我們</h2>
+            <p>謝依軒與沈靖敏，兩個相識多年的朋友。我們各自有不同的閱讀口味，但喜歡知道對方在讀什麼——這個網站就是我們共同的答案。</p>
+          </div>
+        </div>
+      </section>`;
   }
 
   /* ------------------------------------------------------------------
@@ -903,130 +949,103 @@ function startDanmaku() {
     });
     const sorted = Object.entries(byGenre).sort((a, b) => b[1].length - a[1].length);
 
+    /* 分類卡片 HTML */
+    const cardHTML = ([g, list]) => `
+      <button class="genre-card-btn" type="button" data-genre="${esc(g)}" aria-label="查看 ${esc(g)}">
+        <div class="genre-card-btn__info">
+          <p class="genre-card-btn__name">${esc(g)}</p>
+          <p class="genre-card-btn__count">${list.length} 本</p>
+        </div>
+        <div class="genre-card-btn__covers" aria-hidden="true">
+          ${list.slice(0, 3).map(() => '').reduce((acc, _, i) =>
+            acc + `<div class="genre-top-mini">${coverHTML(list[i])}</div>`, '')}
+        </div>
+      </button>`;
+
     app.innerHTML = `
       <section class="genres">
         <p class="eyebrow">Genres</p>
         <h1 class="genres__title">書籍分類</h1>
         <div class="genres-search-wrap">
           <span class="genres-search-icon" aria-hidden="true">⌕</span>
-          <input class="genres-search" type="search" placeholder="搜尋書名、作者或分類" aria-label="搜尋書名、作者或分類" />
+          <input class="genres-search" type="search" placeholder="搜尋分類名稱" aria-label="搜尋分類名稱" />
         </div>
-        <div class="genre-filter-chips" role="tablist" aria-label="依分類篩選">
-          <button class="genre-filter-chip is-active" data-genre="" role="tab" aria-selected="true">全部</button>
-          ${sorted.map(([g, list]) => `<button class="genre-filter-chip" data-genre="${esc(g)}" role="tab" aria-selected="false">${esc(g)} ${list.length}</button>`).join("")}
+        <div class="genres-all-grid" id="genres-grid">
+          ${sorted.map(cardHTML).join("")}
         </div>
-        <div class="genres-content" id="genres-content"></div>
-      </section>`;
-
-    /* 渲染內容區（依篩選條件動態更新） */
-    function renderContent(filterGenre, searchQ) {
-      const q = (searchQ || "").trim().toLowerCase();
-      const content = document.getElementById("genres-content");
-      if (!content) return;
-
-      /* 單一分類模式 */
-      if (filterGenre) {
-        const list = (byGenre[filterGenre] || []).filter(e =>
-          !q || [e.title, e.creator, e.genre].some(s => s && s.toLowerCase().includes(q))
-        );
-        content.innerHTML = list.length
-          ? `<div class="genre-scroll-section">
-               <div class="genre-scroll-row">
-                 ${list.map(e => `<a class="genre-scroll-item" href="#/entry/${encodeURIComponent(e.id)}">
-                   ${coverHTML(e)}
-                   <p class="genre-scroll-title">${esc(e.title)}</p>
-                 </a>`).join("")}
-               </div>
-             </div>`
-          : `<p class="genres-empty">沒有符合的書籍</p>`;
-        return;
-      }
-
-      /* 全部模式：依搜尋詞過濾 */
-      let display = sorted;
-      if (q) {
-        display = sorted.map(([g, list]) => [g, list.filter(e =>
-          [e.title, e.creator, e.genre].some(s => s && s.toLowerCase().includes(q))
-        )]).filter(([, list]) => list.length > 0);
-      }
-
-      if (!display.length) {
-        content.innerHTML = `<p class="genres-empty">沒有符合的書籍</p>`;
-        return;
-      }
-
-      /* 熱門分類卡片（搜尋時隱藏） */
-      const hotHTML = !q ? `
-        <p class="genres-section-title">熱門分類</p>
-        <div class="genre-top-grid">
-          ${display.slice(0, 4).map(([g, list]) => `
-            <button class="genre-top-card" type="button" data-genre="${esc(g)}" aria-label="篩選 ${esc(g)}">
-              <div class="genre-top-card__info">
-                <p class="genre-top-card__name">${esc(g)}</p>
-                <p class="genre-top-card__count">${list.length} 本</p>
-              </div>
-              <div class="genre-top-card__covers" aria-hidden="true">
-                ${list.slice(0, 3).map((e, i) => `<div class="genre-top-mini" style="--mi:${i}">${coverHTML(e)}</div>`).join("")}
-              </div>
+        <p class="genres-empty" id="genres-empty" hidden>沒有符合的分類</p>
+      </section>
+      <!-- 分類 Modal -->
+      <div class="genre-modal-overlay" id="genre-modal" hidden role="dialog" aria-modal="true" aria-labelledby="genre-modal-title">
+        <div class="genre-modal">
+          <div class="genre-modal__head">
+            <div>
+              <h2 class="genre-modal__title" id="genre-modal-title"></h2>
+              <p class="genre-modal__count" id="genre-modal-count"></p>
+            </div>
+            <button class="genre-modal__close" id="genre-modal-close" aria-label="關閉">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M3 3l12 12M15 3L3 15"/>
+              </svg>
             </button>
-          `).join("")}
-        </div>` : "";
-
-      /* 各分類橫向滑動區 */
-      const sectionsHTML = display.map(([g, list]) => `
-        <div class="genre-scroll-section" id="genre-${esc(g)}">
-          <div class="genre-scroll-header">
-            <p class="genre-scroll-name">${esc(g)}</p>
-            <button class="genre-see-all" type="button" data-genre="${esc(g)}">查看全部 ›</button>
           </div>
-          <div class="genre-scroll-row">
-            ${list.map(e => `<a class="genre-scroll-item" href="#/entry/${encodeURIComponent(e.id)}">
-              ${coverHTML(e)}
-              <p class="genre-scroll-title">${esc(e.title)}</p>
-            </a>`).join("")}
-          </div>
+          <div class="genre-modal__books" id="genre-modal-books"></div>
         </div>
-      `).join("");
+      </div>`;
 
-      content.innerHTML = hotHTML + sectionsHTML;
-
-      /* 熱門卡片與「查看全部」→ 切換 chip */
-      content.querySelectorAll(".genre-top-card, .genre-see-all").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const g = btn.dataset.genre;
-          app.querySelectorAll(".genre-filter-chip").forEach(c => {
-            const active = c.dataset.genre === g;
-            c.classList.toggle("is-active", active);
-            c.setAttribute("aria-selected", active ? "true" : "false");
-          });
-          renderContent(g, app.querySelector(".genres-search")?.value || "");
-          app.querySelector(`.genre-filter-chip[data-genre="${g}"]`)
-            ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-        });
+    /* 搜尋：過濾分類卡片顯示 */
+    app.querySelector(".genres-search").addEventListener("input", e => {
+      const q = e.target.value.trim().toLowerCase();
+      let any = false;
+      app.querySelectorAll(".genre-card-btn").forEach(card => {
+        const match = !q || card.dataset.genre.toLowerCase().includes(q);
+        card.hidden = !match;
+        if (match) any = true;
       });
+      document.getElementById("genres-empty").hidden = any;
+    });
+
+    /* 開啟 Modal */
+    function openModal(genreName) {
+      const list = byGenre[genreName] || [];
+      document.getElementById("genre-modal-title").textContent = genreName;
+      document.getElementById("genre-modal-count").textContent = `${list.length} 本`;
+      document.getElementById("genre-modal-books").innerHTML = `
+        <div class="genre-modal__grid">
+          ${list.map(e => `<a class="genre-modal__item" href="#/entry/${encodeURIComponent(e.id)}">
+            <div class="genre-modal__cover">${coverHTML(e)}</div>
+            <p class="genre-modal__book-title">${esc(e.title)}</p>
+            ${e.creator ? `<p class="genre-modal__book-meta">${esc(e.creator)}</p>` : ""}
+          </a>`).join("")}
+        </div>`;
+      document.getElementById("genre-modal").hidden = false;
+      document.body.style.overflow = "hidden";
+      document.getElementById("genre-modal-close").focus();
     }
 
-    /* 初始渲染 */
-    renderContent("", "");
+    /* 關閉 Modal */
+    function closeModal() {
+      document.getElementById("genre-modal").hidden = true;
+      document.body.style.overflow = "";
+    }
 
-    /* 搜尋輸入 */
-    app.querySelector(".genres-search").addEventListener("input", e => {
-      const active = app.querySelector(".genre-filter-chip.is-active");
-      renderContent(active?.dataset.genre || "", e.target.value);
+    /* 卡片點擊 → 開啟 Modal */
+    document.getElementById("genres-grid").addEventListener("click", e => {
+      const card = e.target.closest(".genre-card-btn");
+      if (card) openModal(card.dataset.genre);
     });
 
-    /* 篩選 chip 點擊 */
-    app.querySelectorAll(".genre-filter-chip").forEach(chip => {
-      chip.addEventListener("click", () => {
-        app.querySelectorAll(".genre-filter-chip").forEach(c => {
-          c.classList.remove("is-active");
-          c.setAttribute("aria-selected", "false");
-        });
-        chip.classList.add("is-active");
-        chip.setAttribute("aria-selected", "true");
-        renderContent(chip.dataset.genre, app.querySelector(".genres-search")?.value || "");
-      });
+    /* Modal 內書籍點擊 → 關閉 Modal 後跳轉（href 自動處理） */
+    document.getElementById("genre-modal").addEventListener("click", e => {
+      if (e.target === e.currentTarget) closeModal();   /* 點遮罩關閉 */
     });
+    document.getElementById("genre-modal-close").addEventListener("click", closeModal);
+
+    /* ESC 關閉 */
+    function onKey(e) {
+      if (e.key === "Escape") { closeModal(); document.removeEventListener("keydown", onKey); }
+    }
+    document.addEventListener("keydown", onKey);
   }
 
   /* ------------------------------------------------------------------
@@ -1123,11 +1142,197 @@ function startDanmaku() {
     }
     app.innerHTML = `
       <section class="monthly-page">
-        <a class="back" href="#/${esc(id)}">← ${esc(p.name)}'s page</a>
+        <a class="back" href="#/${esc(id)}" aria-label="返回"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L6 10l6 6"/></svg></a>
         <p class="eyebrow">每月紀錄</p>
         <h1 class="monthly-page__title">${esc(p.name)} 的閱讀紀錄</h1>
         ${chartHTML}
       </section>`;
+  }
+
+  /* ------------------------------------------------------------------
+   * 閱讀紀錄：月曆樣式，左右切換月份／年份
+   * ------------------------------------------------------------------ */
+  function renderRecords(id) {
+    const p = PEOPLE[id];
+    if (!p) { go('#/'); return; }
+    setChrome('owner', id);
+    document.title = `閱讀紀錄 · ${p.name} · Our Shelves`;
+
+    const mine = byDateDesc(entries.filter(e => e.owner === id && e.date));
+    const books = mine.filter(e => e.type === 'book').length;
+    const movies = mine.filter(e => e.type === 'movie').length;
+
+    // 以日期為 key 建立查詢表
+    const byDay = {};
+    mine.forEach(e => {
+      if (!byDay[e.date]) byDay[e.date] = [];
+      byDay[e.date].push(e);
+    });
+
+    // 有紀錄的年份範圍
+    const allYears = mine.length
+      ? [...new Set(mine.map(e => e.date.slice(0, 4)))].map(Number).sort()
+      : [new Date().getFullYear()];
+    const minYear = allYears[0];
+    const maxYear = allYears[allYears.length - 1];
+
+    // 預設顯示最新一筆的月份
+    const latest = mine[0]?.date || new Date().toISOString().slice(0, 10);
+    let vy = parseInt(latest.slice(0, 4));   // view year
+    let vm = parseInt(latest.slice(5, 7));   // view month
+    let selectedDay = null;
+
+    /* 單筆紀錄列項 */
+    const recordItemHTML = (e) => {
+      const url = safeUrl(e.cover);
+      const [ca, cb] = PALETTES[hash(e.title) % PALETTES.length];
+      const thumb = url
+        ? `<div class="cover cover--img record-cover" style="background-image:url('${url}')" role="img" aria-label="${esc(e.title)}"></div>`
+        : `<div class="cover record-cover" style="background:linear-gradient(160deg,${ca},${cb})"><span class="cover__title">${esc(e.title)}</span></div>`;
+      const dateShort = e.date.slice(5).replace('-', '/');
+      return `<a class="record-item" href="#/entry/${encodeURIComponent(e.id)}" aria-label="${esc(e.title)}">
+        <div class="record-item__cover">${thumb}</div>
+        <div class="record-item__info">
+          <p class="record-item__title">${esc(e.title)}</p>
+          ${e.creator ? `<p class="record-item__meta">${esc(e.creator)}</p>` : ''}
+        </div>
+        <div class="record-item__right">
+          <span class="record-item__type">${e.type === 'movie' ? '電影' : '書'}</span>
+          ${e.rating ? `<span class="record-item__rating">${'★'.repeat(e.rating)}${'☆'.repeat(5 - e.rating)}</span>` : ''}
+          <span class="record-item__date">${dateShort}</span>
+        </div>
+      </a>`;
+    };
+
+    /* 月曆本體 HTML（每次切換重新產生） */
+    function calHTML() {
+      const mm = String(vm).padStart(2, '0');
+      const daysInMonth = new Date(vy, vm, 0).getDate();
+      const firstDow = new Date(vy, vm - 1, 1).getDay(); // 0=日
+
+      /* 固定 6 週（42 格），月曆高度不隨月份變動 */
+      let cells = '';
+      for (let i = 0; i < 42; i++) {
+        const d = i - firstDow + 1;
+        if (d < 1 || d > daysInMonth) {
+          cells += '<div class="cal-day cal-day--empty"></div>';
+          continue;
+        }
+        const dateStr = `${vy}-${mm}-${String(d).padStart(2, '0')}`;
+        const dayEnts = byDay[dateStr] || [];
+        const has = dayEnts.length > 0;
+        const sel = selectedDay === dateStr;
+        const miniCovers = has
+          ? '<div class="cal-day__covers">' +
+              dayEnts.slice(0, 3).map(e => {
+                const u = safeUrl(e.cover);
+                return u
+                  ? `<div class="cal-cover cal-cover--img" style="background-image:url('${u}')"></div>`
+                  : `<div class="cal-cover" style="background:linear-gradient(160deg,${PALETTES[hash(e.title) % PALETTES.length].join(',')})"></div>`;
+              }).join('') +
+              (dayEnts.length > 3 ? `<span class="cal-day__more">+${dayEnts.length - 3}</span>` : '') +
+            '</div>'
+          : '';
+        cells += `<div class="cal-day${has ? ' cal-day--has-entry' : ''}${sel ? ' cal-day--selected' : ''}" data-date="${dateStr}">
+          <span class="cal-day__num">${d}</span>${miniCovers}
+        </div>`;
+      }
+
+      /* 當月所有或選定日期的紀錄列表 */
+      const listEnts = selectedDay
+        ? (byDay[selectedDay] || [])
+        : mine.filter(e => e.date.startsWith(`${vy}-${mm}`));
+      const listLabel = selectedDay
+        ? `${selectedDay.slice(5).replace('-', '/')} 的紀錄`
+        : `${vy} 年 ${vm} 月 · ${listEnts.length} 筆`;
+      const listHTML = listEnts.length
+        ? listEnts.map(recordItemHTML).join('')
+        : '<p class="empty">這個月沒有紀錄。</p>';
+
+      return `
+        <div class="records-cal__weekdays">
+          <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+        </div>
+        <div class="records-cal__grid">${cells}</div>
+        <div class="records-cal__entries">
+          <p class="records-cal__entries-label">${esc(listLabel)}</p>
+          <div class="records-list">${listHTML}</div>
+        </div>`;
+    }
+
+    app.innerHTML = `
+      <section class="records-page">
+        <a class="back" href="#/${esc(id)}" aria-label="返回"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L6 10l6 6"/></svg></a>
+        <div class="records-year-nav">
+          <button class="cal-nav-btn" id="rec-prev-year" aria-label="上一年">«</button>
+          <span class="cal-nav-label" id="rec-year-label">${vy} 年</span>
+          <button class="cal-nav-btn" id="rec-next-year" aria-label="下一年">»</button>
+        </div>
+        <div class="records-layout">
+          <button class="records-month-nav" id="rec-prev-month" aria-label="上個月">‹</button>
+          <div class="records-side records-side--left">
+            <span class="records-month-num" id="rec-month-num">${vm}</span>
+          </div>
+          <div class="records-cal" id="records-cal"></div>
+          <div class="records-side records-side--right">
+            <div class="records-badge" id="rec-badge">
+              <span class="records-badge__total" id="rec-badge-total"></span>
+              <div class="records-badge__tooltip">
+                <span>書 <strong id="rec-badge-books"></strong></span>
+                <span>電影 <strong id="rec-badge-movies"></strong></span>
+              </div>
+            </div>
+          </div>
+          <button class="records-month-nav" id="rec-next-month" aria-label="下個月">›</button>
+        </div>
+      </section>`;
+
+    const calEl = document.getElementById('records-cal');
+    const rerender = () => {
+      calEl.innerHTML = calHTML();
+      document.getElementById('rec-month-num').textContent = vm;
+      document.getElementById('rec-year-label').textContent = `${vy} 年`;
+      document.getElementById('rec-prev-year').disabled  = (vy <= minYear);
+      document.getElementById('rec-next-year').disabled  = (vy >= maxYear);
+      document.getElementById('rec-prev-month').disabled = (vy === minYear && vm === 1);
+      document.getElementById('rec-next-month').disabled = (vy === maxYear && vm === 12);
+
+      /* 更新當月徽章 */
+      const mm = String(vm).padStart(2, '0');
+      const monthEnts = mine.filter(e => e.date.startsWith(`${vy}-${mm}`));
+      document.getElementById('rec-badge-total').textContent  = monthEnts.length;
+      document.getElementById('rec-badge-books').textContent  = monthEnts.filter(e => e.type === 'book').length;
+      document.getElementById('rec-badge-movies').textContent = monthEnts.filter(e => e.type === 'movie').length;
+      document.getElementById('rec-badge').setAttribute('aria-label',
+        `${vy} 年 ${vm} 月共 ${monthEnts.length} 筆`);
+    };
+    rerender();
+
+    /* 年份切換 */
+    document.getElementById('rec-prev-year').addEventListener('click', () => { vy--; selectedDay = null; rerender(); });
+    document.getElementById('rec-next-year').addEventListener('click', () => { vy++; selectedDay = null; rerender(); });
+
+    /* 月份切換（左右側按鈕） */
+    document.getElementById('rec-prev-month').addEventListener('click', () => {
+      vm > 1 ? vm-- : (vm = 12, vy--);
+      selectedDay = null;
+      rerender();
+    });
+    document.getElementById('rec-next-month').addEventListener('click', () => {
+      vm < 12 ? vm++ : (vm = 1, vy++);
+      selectedDay = null;
+      rerender();
+    });
+
+    /* 日期格子點擊 */
+    calEl.addEventListener('click', e => {
+      const day = e.target.closest('.cal-day--has-entry');
+      if (day) {
+        const d = day.dataset.date;
+        selectedDay = selectedDay === d ? null : d;
+        rerender();
+      }
+    });
   }
 
   function monthlyStatsHTML(ownerEntries) {
@@ -1173,8 +1378,8 @@ function startDanmaku() {
     const raw = location.hash.replace(/^#\/?/, '');
     const [a, b] = raw.split('/');
     if (a === 'entry' && b) renderEntry(decodeURIComponent(b));
-    else if (a === 'about') renderAbout();
-    else if (a === 'donate') renderDonate();
+    else if (a === 'picks') renderAbout();
+    else if (a === 'about') renderInfo();
     else if (a === 'genres' || raw.startsWith('genre-')) {
       if (raw.startsWith('genre-')) {
         renderGenres();
@@ -1184,6 +1389,7 @@ function startDanmaku() {
       renderGenres();
     }
     else if (PEOPLE[a] && b === 'monthly') renderMonthly(a);
+    else if (PEOPLE[a] && b === 'records') renderRecords(a);
     else if (PEOPLE[a]) renderOwner(a);
     else renderHome();
     window.scrollTo({ top: 0 });
@@ -1517,14 +1723,18 @@ function startDanmaku() {
       return;
     }
 
-    const t = ev.target.closest('[data-add],[data-import],[data-filter],[data-edit],[data-delete],[data-cr-edit],[data-cr-cancel],[data-cr-delete],[data-add-owner],[data-edit-name],[data-edit-bio],[data-save-profile],[data-cancel-profile],.book');
+    const t = ev.target.closest('[data-add],[data-import],[data-filter],[data-book-page],[data-edit],[data-delete],[data-cr-edit],[data-cr-cancel],[data-cr-delete],[data-add-owner],[data-edit-name],[data-edit-bio],[data-save-profile],[data-cancel-profile],.book');
     if (!t || !app.contains(t)) return;
 
     if (t.matches('.book')) {
       const i = Number(t.dataset.i);
       if (i === homeIndex) go('#/entry/' + encodeURIComponent(homeList[i].id));
       else { setHome(i); startAuto(); }
+    } else if (t.dataset.bookPage !== undefined) {
+      bookPage = Number(t.dataset.bookPage);
+      renderOwner(currentOwner);
     } else if (t.dataset.filter) {
+      if (t.dataset.filter !== filter) bookPage = 0;
       filter = t.dataset.filter;
       renderOwner(currentOwner);
     } else if (t.hasAttribute('data-add')) {
