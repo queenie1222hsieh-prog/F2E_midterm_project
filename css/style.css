@@ -2119,6 +2119,13 @@ dialog {
     margin-bottom: 36px;
 }
 
+/* records 頁裡的 monthly-stats 加上間距 */
+.records-page .monthly-stats {
+    margin-top: 36px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+}
+
 .records-stats strong {
     color: var(--ink);
 }

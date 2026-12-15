@@ -560,7 +560,6 @@ function startDanmaku() {
           </div>` : ''}
           <div class="monthly-link-wrap">
             <a class="btn btn--ghost" href="#/${id}/records">閱讀紀錄</a>
-            <a class="btn btn--ghost" href="#/${id}/monthly">每月統計</a>
           </div>
         </aside>
         <div class="wall-wrap">
@@ -1261,6 +1260,7 @@ function startDanmaku() {
           <span>共 <strong>${mine.length}</strong> 筆</span>
         </div>
         <div class="records-cal" id="records-cal"></div>
+        ${monthlyStatsHTML(mine)}
       </section>`;
 
     const calEl = document.getElementById('records-cal');
