@@ -1132,7 +1132,7 @@ function startDanmaku() {
   }
 
   /* ------------------------------------------------------------------
-   * 閱讀紀錄：依月份分組列出所有紀錄
+   * 閱讀紀錄：月曆樣式，左右切換月份／年份
    * ------------------------------------------------------------------ */
   function renderRecords(id) {
     const p = PEOPLE[id];
@@ -1144,24 +1144,36 @@ function startDanmaku() {
     const books = mine.filter(e => e.type === 'book').length;
     const movies = mine.filter(e => e.type === 'movie').length;
 
-    // 依年月分組
-    const byYM = {};
+    // 以日期為 key 建立查詢表
+    const byDay = {};
     mine.forEach(e => {
-      const ym = e.date.slice(0, 7);
-      if (!byYM[ym]) byYM[ym] = [];
-      byYM[ym].push(e);
+      if (!byDay[e.date]) byDay[e.date] = [];
+      byDay[e.date].push(e);
     });
-    const sortedYM = Object.keys(byYM).sort().reverse();
 
+    // 有紀錄的年份範圍
+    const allYears = mine.length
+      ? [...new Set(mine.map(e => e.date.slice(0, 4)))].map(Number).sort()
+      : [new Date().getFullYear()];
+    const minYear = allYears[0];
+    const maxYear = allYears[allYears.length - 1];
+
+    // 預設顯示最新一筆的月份
+    const latest = mine[0]?.date || new Date().toISOString().slice(0, 10);
+    let vy = parseInt(latest.slice(0, 4));   // view year
+    let vm = parseInt(latest.slice(5, 7));   // view month
+    let selectedDay = null;
+
+    /* 單筆紀錄列項 */
     const recordItemHTML = (e) => {
       const url = safeUrl(e.cover);
       const [ca, cb] = PALETTES[hash(e.title) % PALETTES.length];
-      const coverThumb = url
+      const thumb = url
         ? `<div class="cover cover--img record-cover" style="background-image:url('${url}')" role="img" aria-label="${esc(e.title)}"></div>`
         : `<div class="cover record-cover" style="background:linear-gradient(160deg,${ca},${cb})"><span class="cover__title">${esc(e.title)}</span></div>`;
-      const dateShort = e.date.slice(5).replace('-', '/');  // MM/DD
+      const dateShort = e.date.slice(5).replace('-', '/');
       return `<a class="record-item" href="#/entry/${encodeURIComponent(e.id)}" aria-label="${esc(e.title)}">
-        <div class="record-item__cover">${coverThumb}</div>
+        <div class="record-item__cover">${thumb}</div>
         <div class="record-item__info">
           <p class="record-item__title">${esc(e.title)}</p>
           ${e.creator ? `<p class="record-item__meta">${esc(e.creator)}</p>` : ''}
@@ -1174,15 +1186,69 @@ function startDanmaku() {
       </a>`;
     };
 
-    const monthsHTML = sortedYM.length
-      ? sortedYM.map(ym => {
-          const [y, m] = ym.split('-');
-          return `<div class="records-month">
-            <h2 class="records-month__heading">${y} / ${m}</h2>
-            <div class="records-list">${byYM[ym].map(recordItemHTML).join('')}</div>
-          </div>`;
-        }).join('')
-      : '<p class="empty">還沒有紀錄。</p>';
+    /* 月曆本體 HTML（每次切換重新產生） */
+    function calHTML() {
+      const mm = String(vm).padStart(2, '0');
+      const daysInMonth = new Date(vy, vm, 0).getDate();
+      const firstDow = new Date(vy, vm - 1, 1).getDay(); // 0=日
+
+      /* 格子 */
+      const empties = Array(firstDow).fill('<div class="cal-day cal-day--empty"></div>').join('');
+      let cells = '';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${vy}-${mm}-${String(d).padStart(2, '0')}`;
+        const dayEnts = byDay[dateStr] || [];
+        const has = dayEnts.length > 0;
+        const sel = selectedDay === dateStr;
+        const miniCovers = has
+          ? '<div class="cal-day__covers">' +
+              dayEnts.slice(0, 3).map(e => {
+                const u = safeUrl(e.cover);
+                return u
+                  ? `<div class="cal-cover cal-cover--img" style="background-image:url('${u}')"></div>`
+                  : `<div class="cal-cover" style="background:linear-gradient(160deg,${PALETTES[hash(e.title) % PALETTES.length].join(',')})"></div>`;
+              }).join('') +
+              (dayEnts.length > 3 ? `<span class="cal-day__more">+${dayEnts.length - 3}</span>` : '') +
+            '</div>'
+          : '';
+        cells += `<div class="cal-day${has ? ' cal-day--has-entry' : ''}${sel ? ' cal-day--selected' : ''}" data-date="${dateStr}">
+          <span class="cal-day__num">${d}</span>${miniCovers}
+        </div>`;
+      }
+
+      /* 當月所有或選定日期的紀錄列表 */
+      const listEnts = selectedDay
+        ? (byDay[selectedDay] || [])
+        : mine.filter(e => e.date.startsWith(`${vy}-${mm}`));
+      const listLabel = selectedDay
+        ? `${selectedDay.slice(5).replace('-', '/')} 的紀錄`
+        : `${vy} 年 ${vm} 月 · ${listEnts.length} 筆`;
+      const listHTML = listEnts.length
+        ? listEnts.map(recordItemHTML).join('')
+        : '<p class="empty">這個月沒有紀錄。</p>';
+
+      return `
+        <div class="records-cal__nav">
+          <div class="records-cal__nav-group">
+            <button class="cal-nav-btn" data-prev-year ${vy <= minYear ? 'disabled' : ''} aria-label="上一年">‹</button>
+            <span class="cal-nav-label">${vy} 年</span>
+            <button class="cal-nav-btn" data-next-year ${vy >= maxYear ? 'disabled' : ''} aria-label="下一年">›</button>
+          </div>
+          <div class="records-cal__nav-group">
+            <button class="cal-nav-btn" data-prev-month ${vy === minYear && vm === 1 ? 'disabled' : ''} aria-label="上個月">‹</button>
+            <span class="cal-nav-label">${vm} 月</span>
+            <button class="cal-nav-btn" data-next-month ${vy === maxYear && vm === 12 ? 'disabled' : ''} aria-label="下個月">›</button>
+          </div>
+        </div>
+        <div class="records-cal__weekdays">
+          <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+        </div>
+        <div class="records-cal__grid">${empties}${cells}</div>
+        <div class="records-cal__entries">
+          <p class="records-cal__entries-label">${esc(listLabel)}</p>
+          <div class="records-list">${listHTML}</div>
+        </div>`;
+    }
 
     app.innerHTML = `
       <section class="records-page">
@@ -1194,8 +1260,29 @@ function startDanmaku() {
           <span>電影 <strong>${movies}</strong></span>
           <span>共 <strong>${mine.length}</strong> 筆</span>
         </div>
-        ${monthsHTML}
+        <div class="records-cal" id="records-cal"></div>
       </section>`;
+
+    const calEl = document.getElementById('records-cal');
+    const rerender = () => { calEl.innerHTML = calHTML(); };
+    rerender();
+
+    /* 導覽按鈕 + 日期格子的事件委派 */
+    calEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-prev-year],[data-next-year],[data-prev-month],[data-next-month]');
+      const day = e.target.closest('.cal-day--has-entry');
+      if (btn && !btn.disabled) {
+        if (btn.hasAttribute('data-prev-year'))  { vy--; selectedDay = null; }
+        if (btn.hasAttribute('data-next-year'))  { vy++; selectedDay = null; }
+        if (btn.hasAttribute('data-prev-month')) { vm > 1 ? vm-- : (vm = 12, vy--); selectedDay = null; }
+        if (btn.hasAttribute('data-next-month')) { vm < 12 ? vm++ : (vm = 1, vy++); selectedDay = null; }
+        rerender();
+      } else if (day) {
+        const d = day.dataset.date;
+        selectedDay = selectedDay === d ? null : d;
+        rerender();
+      }
+    });
   }
 
   function monthlyStatsHTML(ownerEntries) {
