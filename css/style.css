@@ -1847,6 +1847,19 @@ dialog {
         min-height: 560px;
     }
 
+    /* 手機：個人頁改成整頁往下捲（側欄在上、書櫃在下），
+       不再固定一個螢幕高，否則書櫃會被切在畫面外看不到 */
+    body[data-view="owner"] {
+        overflow: visible;
+        height: auto;
+    }
+
+    body[data-view="owner"] .profile {
+        height: auto;
+        overflow: visible;
+        padding-bottom: 0;
+    }
+
     .shelf {
         height: 280px;
         margin-top: 12px;
