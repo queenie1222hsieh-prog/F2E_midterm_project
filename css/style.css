@@ -1882,18 +1882,20 @@ dialog {
         padding-top: 0;
     }
 
-    /* 手機版書牆：固定高度讓頁面長度不變，內容觸控滾動 */
+    /* 手機版書牆：書排成一列橫向移動（自動往左，也可用手指左右滑） */
     .wall-wrap {
-        height: 60svh;
-        min-height: 300px;
+        height: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
     }
 
     .masonry {
-        height: 100%;
-        overflow-y: auto;
-        overflow-x: hidden;
+        height: auto;
+        overflow-x: auto;
+        overflow-y: hidden;
         -webkit-overflow-scrolling: touch;
-        padding-right: 26px;
+        padding: 4px 0 12px;
         /* 隱藏捲軸 */
         scrollbar-width: none;
     }
@@ -1914,9 +1916,12 @@ dialog {
 
     .genre-filter-chips::-webkit-scrollbar { display: none; }
 
-    /* 手機版：圓形按鈕縮小 */
+    /* 手機版：圓形篩選按鈕縮小，改成橫排放在書牆上方 */
     .wall-tabs {
-        right: 8px;
+        position: static;
+        order: -1;
+        flex-direction: row;
+        justify-content: flex-end;
         gap: 8px;
     }
 
@@ -1931,17 +1936,20 @@ dialog {
     }
 
     .masonry__track {
-        grid-template-columns: 1fr 1fr;
-        column-gap: 16px;
+        display: block;
+        padding-bottom: 0;
     }
 
     .masonry__col {
-        gap: 16px;
+        flex-direction: row;
+        gap: 12px;
+        width: max-content;
+        will-change: auto;
     }
 
-        .masonry__col:first-child {
-            margin-top: 40px;
-        }
+    .masonry__col .card {
+        flex: 0 0 96px;
+    }
 
     .entry {
         grid-template-columns: 1fr;
