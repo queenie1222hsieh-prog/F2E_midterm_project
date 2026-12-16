@@ -224,7 +224,7 @@
    * ------------------------------------------------------------------ */
 
   /* 依視窗寬度決定卡片間距（行動版縮小） */
-  function cfStep() { return window.innerWidth < 820 ? 160 : 225; }
+  function cfStep() { return window.innerWidth < 768 ? 160 : 225; }
 
   /* 由 offset 算出每張書的 CSS transform（平移 + 縮放） */
   function bookTransform(off) {
@@ -717,7 +717,7 @@ function startDanmaku() {
       .sort((a, b) => b.rating - a.rating || (b.date || '').localeCompare(a.date || ''))
       .slice(0, 3);
     const legacy = canEdit(id) ? legacyEntries() : [];
-    const numCols = window.innerWidth > 820 ? 3 : 2;
+    const numCols = window.innerWidth > 1024 ? 3 : 2;  // 桌機 3 欄，平板、手機 2 欄
     const cols = Array.from({ length: numCols }, () => []);
     shown.forEach((e, i) => cols[i % numCols].push(cardHTML(e)));
 
@@ -1547,6 +1547,7 @@ function startDanmaku() {
     else renderHome();
     window.scrollTo({ top: 0 });
     try { positionTitle(); } catch (e) {}
+    try { renderTabBar(); } catch (e) {}
   }
 
   function go(hashValue) {
@@ -1576,7 +1577,58 @@ function startDanmaku() {
   function updateAuthButton() {
     authBtn.hidden = !sb;
     authBtn.textContent = myId ? `${me ? PEOPLE[me].name : myEmail} · 帳號` : '登入';
+    /* 手機版未登入時，登入入口在底部導覽列，頂部的登入按鈕藏起來 */
+    authBtn.classList.toggle('auth-btn--guest', !myId);
+    renderTabBar();
   }
+
+  /* ------------------------------------------------------------------
+   * 手機版底部導覽列（≤767px 才顯示，見 CSS）
+   * 未登入：首頁 / Picks / Genres / 登入
+   * 登入後：首頁 / 我的書櫃 / 閱讀紀錄 / Picks / Genres
+   * ------------------------------------------------------------------ */
+  const tabBar = $('.tab-bar');
+  const TAB_ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/><path d="M10 21v-6h4v6"/>',
+    shelf: '<path d="M5 4v15M9.5 4v15"/><path d="m13.5 5 4 14"/><path d="M3 20h18"/>',
+    records: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    picks: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    genres: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    login: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'
+  };
+
+  function renderTabBar() {
+    if (!tabBar) return;
+    const items = [{ key: 'home', label: '首頁', href: '#/' }];
+    if (me && PEOPLE[me]) {
+      items.push({ key: 'shelf', label: '我的書櫃', href: `#/${me}` });
+      items.push({ key: 'records', label: '閱讀紀錄', href: `#/${me}/records` });
+    }
+    items.push({ key: 'picks', label: 'Picks', href: '#/picks' });
+    items.push({ key: 'genres', label: 'Genres', href: '#/genres' });
+    if (!myId && sb) items.push({ key: 'login', label: '登入' });
+
+    const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
+    const active = !a ? 'home'
+      : a === 'picks' ? 'picks'
+      : (a === 'genres' || a.startsWith('genre-')) ? 'genres'
+      : (me && a === me && b === 'records') ? 'records'
+      : (me && a === me && !b) ? 'shelf'
+      : '';
+
+    tabBar.innerHTML = items.map(it => {
+      const icon = `<svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[it.key]}</svg>`;
+      const cur = it.key === active ? ' aria-current="page"' : '';
+      return it.href
+        ? `<a class="tab-bar__item" href="${it.href}"${cur}>${icon}<span>${it.label}</span></a>`
+        : `<button class="tab-bar__item" type="button" data-tab-login>${icon}<span>${it.label}</span></button>`;
+    }).join('');
+    tabBar.style.setProperty('--tab-count', items.length);
+  }
+
+  tabBar?.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-tab-login]')) authBtn.click();
+  });
 
   async function loadMe(session) {
     myEmail = session?.user?.email || '';
@@ -2007,24 +2059,6 @@ function startDanmaku() {
     else return;
     startAuto();
   });
-
-  const hamBtn = document.querySelector('.ham-btn');
-  const mobNav = document.getElementById('mob-nav');
-  if (hamBtn && mobNav) {
-    hamBtn.addEventListener('click', () => {
-      const open = mobNav.hidden;
-      mobNav.hidden = !open;
-      hamBtn.setAttribute('aria-expanded', String(open));
-      hamBtn.textContent = open ? '✕' : '☰';
-    });
-    mobNav.addEventListener('click', (ev) => {
-      if (ev.target.matches('a')) {
-        mobNav.hidden = true;
-        hamBtn.setAttribute('aria-expanded', 'false');
-        hamBtn.textContent = '☰';
-      }
-    });
-  }
 
   /* Parallax: three speed layers — blobs (far) > danmaku (mid) > cards (near) */
   let parallaxRAF = null;
