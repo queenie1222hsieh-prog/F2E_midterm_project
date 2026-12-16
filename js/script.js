@@ -1071,42 +1071,6 @@ function startDanmaku() {
   }
 
 
-  function renderInfo() {
-    setChrome('about');
-    document.title = '關於 · Our Shelves';
-    app.innerHTML = `
-      <section class="page about-page">
-        <p class="eyebrow">OurShelves</p>
-        <h1 class="page__title">關於這個書架</h1>
-
-        <div class="about-lead">
-          <p>我們是兩個喜歡讀書和看電影的朋友。某天，我們想找一個地方同時記錄彼此的閱讀與觀影心得，不用截圖傳訊息、不用另外整理筆記——於是有了 OurShelves。</p>
-        </div>
-
-        <div class="about-sections">
-          <div class="about-section">
-            <h2 class="about-section-title">理念</h2>
-            <p>這裡不是書評網站，也不是社群平台。我們只是想要一個安靜的地方，像真實的書架一樣，收放真正讀過、看過的東西，讓彼此知道對方的閱讀軌跡。</p>
-          </div>
-
-          <div class="about-section">
-            <h2 class="about-section-title">如何使用</h2>
-            <ul class="about-steps">
-              <li><strong>瀏覽書架</strong> — 在首頁看到兩人最近的紀錄，點進去可以看每本書、每部電影的心得。</li>
-              <li><strong>探索 Genres</strong> — 依類型整理所有作品，方便找到你也感興趣的題材。</li>
-              <li><strong>Picks 推薦</strong> — 不用登入，任何人都可以匿名推薦一本喜歡的書。</li>
-              <li><strong>新增紀錄</strong> — 登入帳號後，即可在自己的書架新增條目與心得。</li>
-            </ul>
-          </div>
-
-          <div class="about-section">
-            <h2 class="about-section-title">關於我們</h2>
-            <p>謝依軒與沈靖敏，兩個相識多年的朋友。我們各自有不同的閱讀口味，但喜歡知道對方在讀什麼——這個網站就是我們共同的答案。</p>
-          </div>
-        </div>
-      </section>`;
-  }
-
   /* ------------------------------------------------------------------
    * Genres 分類頁
    * ------------------------------------------------------------------ */
@@ -1568,7 +1532,7 @@ function startDanmaku() {
     const [a, b] = raw.split('/');
     if (a === 'entry' && b) renderEntry(decodeURIComponent(b));
     else if (a === 'picks') renderAbout();
-    else if (a === 'about') renderInfo();
+
     else if (a === 'genres' || raw.startsWith('genre-')) {
       if (raw.startsWith('genre-')) {
         renderGenres();
