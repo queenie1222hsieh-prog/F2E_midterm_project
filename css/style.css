@@ -833,20 +833,21 @@ body[data-view="owner"] .site-footer {
     display: none;
 }
 
+/* 頁面長度由左側個人資料決定：到「閱讀紀錄」按鈕下方 50px 為止，
+   右側書牆跟著拉到同樣高度（書牆本身不撐高頁面，見 .wall-wrap 的 contain） */
 body[data-view="owner"] .panel {
     padding-top: 0;
     padding-bottom: 0;
-    height: calc(100svh - var(--header-h) + 50px);
+    height: auto;
     min-height: 0;
-    overflow: hidden;
+    overflow: visible;
 }
 
 body[data-view="owner"] .profile {
-    overflow-y: auto;
-    height: 100%;
-    align-self: stretch;
+    height: auto;
+    align-self: start;
     padding-top: 56px;
-    padding-bottom: 150px;
+    padding-bottom: 50px;
     scrollbar-width: none;
 }
 
@@ -854,10 +855,6 @@ body[data-view="owner"] .profile::-webkit-scrollbar {
     display: none;
 }
 
-body[data-view="owner"] {
-    overflow: hidden;
-    height: calc(100svh + 50px);
-}
 
 /* 子頁（閱讀紀錄、每月統計、單篇）不固定高度，恢復正常捲動 */
 body[data-view="owner"]:has(.records-page),
@@ -1169,8 +1166,11 @@ body[data-view="owner"]:has(.entry) .panel {
 /* 書牆外層容器：讓書籤可以 absolute 定位在右側 */
 .wall-wrap {
     position: relative;
-    height: 100%;
+    height: auto;
     min-width: 0;
+    /* 書牆內容不影響格線列高，列高只由左側個人資料決定，書牆再撐滿這個高度 */
+    contain: size;
+    align-self: stretch;
 }
 
 /* 圓形圖示篩選按鈕（全部 / 書 / 電影） */
@@ -1270,6 +1270,17 @@ body[data-view="owner"]:has(.entry) .panel {
     flex-direction: column;
     gap: 0;
     padding: 16px 0 20px;
+}
+
+/* 桌機、平板：書／電影格超過頁面高度時在框內捲動，不把頁面撐長 */
+.wall-wrap > .bookshelf {
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.wall-wrap > .bookshelf::-webkit-scrollbar {
+    display: none;
 }
 
 .bookshelf__grid {
@@ -1931,6 +1942,7 @@ dialog {
     .owner > .wall-wrap {
         order: 1;
         margin-top: 8px;
+        contain: none;
     }
 
     /* 拆開後外距不再重疊，補回原本的間距 */
