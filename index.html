@@ -20,13 +20,10 @@
             <a href="#/genres" data-nav-link="genres">Genres</a>
         </nav>
         <button class="auth-btn" type="button" data-auth hidden>登入</button>
-        <button class="ham-btn" type="button" aria-label="選單" aria-expanded="false" aria-controls="mob-nav">☰</button>
     </header>
-    <nav class="mob-nav" id="mob-nav" hidden aria-label="手機選單">
-        <a href="#/" data-nav-link="home">Home</a>
-        <a href="#/picks" data-nav-link="picks">Picks</a>
-        <a href="#/genres" data-nav-link="genres">Genres</a>
-    </nav>
+
+    <!-- 手機版（≤767px）底部導覽列，項目依登入狀態由 script.js 產生 -->
+    <nav class="tab-bar" aria-label="手機導覽"></nav>
 
     <main id="app" class="panel"></main>
 
