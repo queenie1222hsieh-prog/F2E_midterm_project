@@ -145,7 +145,7 @@ a {
     border-radius: 8px;
     background: #fff;
     cursor: pointer;
-    font-size: 18px;
+    font-size: var(--sz-md);
     line-height: 36px;
     text-align: center;
     padding: 0;
@@ -935,7 +935,7 @@ body[data-view="owner"]:has(.entry) .panel {
 }
 
 .owner-badge__total {
-    font-size: 22px;
+    font-size: var(--sz-md);
     font-weight: 700;
     font-family: var(--serif);
     color: var(--ink);
@@ -977,7 +977,7 @@ body[data-view="owner"]:has(.entry) .panel {
 }
 
 .owner-badge__num {
-    font-size: 22px;
+    font-size: var(--sz-md);
     font-weight: 700;
     font-family: var(--serif);
     color: #fff;
@@ -985,7 +985,7 @@ body[data-view="owner"]:has(.entry) .panel {
 }
 
 .owner-badge__label {
-    font-size: 11px;
+    font-size: var(--sz-sm);
     color: rgba(255,255,255,0.65);
     letter-spacing: 0.06em;
 }
@@ -1012,7 +1012,7 @@ body[data-view="owner"]:has(.entry) .panel {
 
 .profile-stat-block__label {
     font-family: var(--ui);
-    font-size: 11px;
+    font-size: var(--sz-sm);
     color: var(--muted);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -1021,7 +1021,7 @@ body[data-view="owner"]:has(.entry) .panel {
 
 .profile-stat-block__value {
     font-family: var(--ui);
-    font-size: 16px;
+    font-size: var(--sz-sm);
     font-weight: 600;
     color: var(--ink);
     margin: 0;
@@ -1038,7 +1038,7 @@ body[data-view="owner"]:has(.entry) .panel {
 .profile-stat-genre:hover { color: var(--muted); }
 
 .profile-stat-block__sub {
-    font-size: 12px;
+    font-size: var(--sz-sm);
     font-weight: 400;
     color: var(--muted);
 }
@@ -1080,7 +1080,7 @@ body[data-view="owner"]:has(.entry) .panel {
     background: var(--ink);
     color: var(--cream);
     font-family: var(--ui);
-    font-size: 10px;
+    font-size: var(--sz-sm);
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -1308,7 +1308,7 @@ body[data-view="owner"]:has(.entry) .panel {
 }
 
 .shelf-item__title-text {
-    font-size: 10px;
+    font-size: var(--sz-sm);
     line-height: 1.3;
     text-align: center;
     color: #fff;
@@ -1321,7 +1321,7 @@ body[data-view="owner"]:has(.entry) .panel {
 }
 
 .shelf-item__label {
-    font-size: 11px;
+    font-size: var(--sz-sm);
     line-height: 1.3;
     color: var(--muted);
     text-align: center;
@@ -1972,7 +1972,7 @@ dialog {
     top: 50%;
     transform: translateY(-50%);
     color: var(--muted);
-    font-size: 18px;
+    font-size: var(--sz-md);
     pointer-events: none;
     line-height: 1;
 }
@@ -2029,7 +2029,7 @@ dialog {
 
 .genre-card-btn__name {
     font-family: var(--ui);
-    font-size: 18px;
+    font-size: var(--sz-md);
     font-weight: 700;
     color: var(--ink);
     margin: 0 0 6px;
@@ -2040,7 +2040,7 @@ dialog {
 
 .genre-card-btn__count {
     font-family: var(--ui);
-    font-size: 12px;
+    font-size: var(--sz-sm);
     color: var(--muted);
     margin: 0;
 }
@@ -2127,7 +2127,7 @@ dialog {
 
 .genre-modal__title {
     font-family: var(--ui);
-    font-size: 22px;
+    font-size: var(--sz-md);
     font-weight: 700;
     color: var(--ink);
     margin: 0 0 4px;
@@ -2135,7 +2135,7 @@ dialog {
 
 .genre-modal__count {
     font-family: var(--ui);
-    font-size: 13px;
+    font-size: var(--sz-sm);
     color: var(--muted);
     margin: 0;
 }
@@ -2192,7 +2192,7 @@ dialog {
 
 .genre-modal__book-title {
     font-family: var(--ui);
-    font-size: 12px;
+    font-size: var(--sz-sm);
     color: var(--ink);
     margin: 7px 0 3px;
     display: -webkit-box;
@@ -2203,7 +2203,7 @@ dialog {
 
 .genre-modal__book-meta {
     font-family: var(--ui);
-    font-size: 11px;
+    font-size: var(--sz-sm);
     color: var(--muted);
     margin: 0;
     white-space: nowrap;
@@ -2417,7 +2417,7 @@ dialog {
     height: 44px;
     background: var(--cream);
     border: 1.5px solid var(--line);
-    font-size: 26px;
+    font-size: var(--sz-md);
     color: var(--muted);
     cursor: pointer;
     display: flex;
@@ -2459,7 +2459,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 }
 
 .records-month-num {
-    font-size: 76px;
+    font-size: var(--sz-lg);
     font-weight: 700;
     line-height: 1;
     color: var(--ink);
@@ -2506,7 +2506,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 }
 
 .records-badge__total {
-    font-size: 18px;
+    font-size: var(--sz-md);
     font-weight: 600;
     color: var(--ink);
     line-height: 1;
@@ -2520,7 +2520,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
     transform: translateX(-50%);
     background: var(--ink);
     color: #fff;
-    font-size: 12px;
+    font-size: var(--sz-sm);
     white-space: nowrap;
     padding: 6px 10px;
     border-radius: 6px;
@@ -2569,7 +2569,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 }
 
 .records-year-nav .cal-nav-label {
-    font-size: 15px;
+    font-size: var(--sz-sm);
     font-weight: 500;
     letter-spacing: 0.06em;
     min-width: 72px;
@@ -2598,7 +2598,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
     border-radius: 4px;
     background: none;
     cursor: pointer;
-    font-size: 16px;
+    font-size: var(--sz-sm);
     color: var(--ink);
     display: flex;
     align-items: center;
@@ -2635,7 +2635,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 
 .records-cal__weekdays span {
     text-align: center;
-    font-size: 11px;
+    font-size: var(--sz-sm);
     color: var(--muted);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -2675,7 +2675,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 
 .cal-day__num {
     display: block;
-    font-size: 11px;
+    font-size: var(--sz-sm);
     line-height: 1;
     color: var(--muted);
     margin-bottom: 4px;
@@ -2707,7 +2707,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 }
 
 .cal-day__more {
-    font-size: 9px;
+    font-size: var(--sz-sm);
     color: var(--muted);
     align-self: flex-end;
     line-height: 24px;
@@ -2721,7 +2721,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 }
 
 .records-cal__entries-label {
-    font-size: 10px;
+    font-size: var(--sz-sm);
     color: var(--muted);
     margin: 0 0 10px;
     letter-spacing: 0.1em;
@@ -2763,7 +2763,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 }
 
 .record-cover .cover__title {
-    font-size: 9px;
+    font-size: var(--sz-sm);
     line-height: 1.3;
 }
 
@@ -2781,7 +2781,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 }
 
 .record-item__meta {
-    font-size: 12px;
+    font-size: var(--sz-sm);
     color: var(--muted);
     margin: 0;
     white-space: nowrap;
@@ -2798,7 +2798,7 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 }
 
 .record-item__type {
-    font-size: 10px;
+    font-size: var(--sz-sm);
     letter-spacing: 0.05em;
     color: var(--muted);
     background: var(--line);
@@ -2808,13 +2808,13 @@ body:not(:has(.records-page)) .records-month-nav { display: none; }
 }
 
 .record-item__rating {
-    font-size: 11px;
+    font-size: var(--sz-sm);
     color: var(--ink);
     letter-spacing: -0.5px;
 }
 
 .record-item__date {
-    font-size: 11px;
+    font-size: var(--sz-sm);
     color: var(--muted);
 }
 
@@ -3133,7 +3133,7 @@ textarea.rec-input {
 
 /* hero 標題縮小一點，避免跟「Our Shelves」版本搶版面 */
 .home--mine .home-hero {
-    font-size: clamp(28px, 3.2vw, 46px);
+    font-size: var(--sz-lg);
 }
 
 /* 下方操作區：cream 底，撐滿整個區域 */
@@ -3183,7 +3183,7 @@ textarea.rec-input {
 }
 
 .my-home-add__icon {
-    font-size: 48px;
+    font-size: var(--sz-lg);
     line-height: 1;
     color: var(--ink);
     flex-shrink: 0;
@@ -3237,7 +3237,7 @@ textarea.rec-input {
 }
 
 .my-home-shelf-btn__arrow {
-    font-size: 28px;
+    font-size: var(--sz-md);
     line-height: 1;
     opacity: 0.5;
 }
@@ -3327,7 +3327,7 @@ textarea.rec-input {
         gap: 16px;
     }
     .my-home-add__icon {
-        font-size: 36px;
+        font-size: var(--sz-lg);
     }
     .my-home-shelf-btn {
         min-height: 120px;
@@ -3552,6 +3552,6 @@ textarea.rec-input {
     display: block;
     color: var(--ink);
     font-weight: 600;
-    font-size: calc(var(--sz-sm) - 1px);
+    font-size: var(--sz-sm);
     margin-top: 5px;
 }

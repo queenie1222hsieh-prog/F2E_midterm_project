@@ -138,8 +138,8 @@
   const hash = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
 
   const PALETTES = [
-    ['#FFE8E6', '#F7C3BD'], ['#FFF1C2', '#F3DC86'], ['#E3F0E4', '#BDD8C0'],
-    ['#E4EAF6', '#C2CFE9'], ['#F3E6F4', '#D9BFDC'], ['#FCD3CF', '#F0A8A0']
+    ['#FFE8E6', '#F7C3BD'], ['#FFF1C2', '#F3DC86'], ['#FDF9E0', '#F1E3A8'],
+    ['#FEE9E7', '#FDD3D0'], ['#FFF2A6', '#EFD27A'], ['#FCD3CF', '#F0A8A0']
   ];
 
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
