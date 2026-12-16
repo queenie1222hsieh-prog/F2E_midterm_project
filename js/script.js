@@ -717,7 +717,8 @@ function startDanmaku() {
       .sort((a, b) => b.rating - a.rating || (b.date || '').localeCompare(a.date || ''))
       .slice(0, 3);
     const legacy = canEdit(id) ? legacyEntries() : [];
-    const numCols = window.innerWidth > 1024 ? 3 : 2;  // 桌機 3 欄，平板、手機 2 欄
+    wallWasPhone = isPhone();
+    const numCols = isPhone() ? 1 : window.innerWidth > 1024 ? 3 : 2;  // 桌機 3 欄、平板 2 欄、手機 1 排橫向
     const cols = Array.from({ length: numCols }, () => []);
     shown.forEach((e, i) => cols[i % numCols].push(cardHTML(e)));
 
@@ -818,6 +819,10 @@ function startDanmaku() {
     startWall();
   }
 
+  /* 手機斷點（與 CSS 的 @media (max-width: 767px) 一致） */
+  const phoneMQ = matchMedia('(max-width: 767px)');
+  function isPhone() { return phoneMQ.matches; }
+
   const WALL_SPEED = 24;
   const WALL_DIR = 1;
   const WALL_STAGGER = 100;
@@ -873,6 +878,48 @@ function startDanmaku() {
         wall.scrollTop -= e.touches[0].clientY - ty0;
         ty0 = e.touches[0].clientY;
       }, { passive: false, signal });
+      return;
+    }
+
+    // 手機全部模式：書排成一列，自動往左移動；手指滑動時暫停，放開 2 秒後繼續
+    if (isPhone()) {
+      const col = cols[0];
+      const items = [...col.children];
+      if (!items.length) return;
+      const gapX = parseFloat(getComputedStyle(col).columnGap) || 0;
+      const period = col.scrollWidth + gapX;
+      if (period <= wall.clientWidth) return;  // 書太少，一個畫面就放得下，不用動
+      items.forEach(n => {
+        const c = n.cloneNode(true);
+        c.inert = true;
+        c.setAttribute('aria-hidden', 'true');
+        c.dataset.clone = '';
+        col.appendChild(c);
+      });
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let x = wall.scrollLeft;
+      let holdUntil = 0;
+      const hold = () => { holdUntil = performance.now() + 2000; };
+      wall.addEventListener('touchstart', () => { holdUntil = Infinity; }, { passive: true, signal });
+      wall.addEventListener('touchend', hold, { passive: true, signal });
+      wall.addEventListener('scroll', () => {
+        /* 手動滑到複製的那一段時，無縫跳回前面 */
+        if (wall.scrollLeft >= period) wall.scrollLeft -= period;
+      }, { passive: true, signal });
+      let last = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(now - last, 100) / 1000;
+        last = now;
+        if (now < holdUntil || reduced || dialog.open || document.hidden || wall.querySelector(':focus-visible')) {
+          x = wall.scrollLeft;
+        } else {
+          x += WALL_SPEED * dt;
+          if (x >= period) x -= period;
+          wall.scrollLeft = x;
+        }
+        wallRaf = requestAnimationFrame(tick);
+      };
+      wallRaf = requestAnimationFrame(tick);
       return;
     }
 
@@ -2092,10 +2139,14 @@ function startDanmaku() {
   window.addEventListener('hashchange', route);
 
   let resizeTimer = null;
+  let wallWasPhone = isPhone();
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (document.body.dataset.view === 'owner') startWall();
+      if (document.body.dataset.view === 'owner') {
+        /* 跨過手機斷點時書牆欄數會變，要重畫；否則只重啟動畫 */
+        if (wallWasPhone !== isPhone()) route(); else startWall();
+      }
       if (document.body.dataset.view === 'home') {
         app.querySelectorAll('.book').forEach(b => { b.style.transition = 'none'; });
         setHome(homeIndex);
