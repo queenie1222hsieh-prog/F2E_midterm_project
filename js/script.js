@@ -1766,9 +1766,24 @@ function startDanmaku() {
       : '密碼設定好了，下次可以用 email + 密碼登入。';
   });
 
-  accountForm.querySelector('[data-signout]').addEventListener('click', async () => {
-    await sb.auth.signOut();
+  accountForm.querySelector('[data-signout]').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    accountStatus.textContent = '登出中…';
+    /* scope: 'local' 只登出這台裝置 */
+    const { error } = await sb.auth.signOut({ scope: 'local' });
+    btn.disabled = false;
+    if (error) {
+      /* 登出請求失敗（網路斷線、被擋、伺服器錯誤）時，Supabase 不會清掉本機的登入資料，
+         畫面就會一直停在登入狀態。這裡自己把登入資料清掉，確保一定登出得了。 */
+      Object.keys(localStorage)
+        .filter(k => k.startsWith('sb-') && k.includes('-auth-token'))
+        .forEach(k => localStorage.removeItem(k));
+      myId = null;
+      loadMe(null);
+    }
     accountDialog.close();
+    showToast('已登出');
   });
 
   accountForm.querySelector('[data-cancel]').addEventListener('click', () => accountDialog.close());
