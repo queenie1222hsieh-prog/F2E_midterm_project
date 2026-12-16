@@ -1916,6 +1916,19 @@ dialog {
 
     .genre-filter-chips::-webkit-scrollbar { display: none; }
 
+    /* 手機版：最愛分類、評分最高各放在淺灰圓角底塊上 */
+    .profile-stat-block {
+        margin-top: 12px;
+        padding: 14px 16px 16px;
+        border-top: 0;
+        border-radius: 12px;
+        background: var(--field);
+    }
+
+    .profile-stat-block + .profile-actions {
+        margin-top: 20px;
+    }
+
     /* 手機版：圓形篩選按鈕縮小，改成橫排放在書牆上方 */
     .wall-tabs {
         position: static;
