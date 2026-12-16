@@ -1916,6 +1916,38 @@ dialog {
 
     .genre-filter-chips::-webkit-scrollbar { display: none; }
 
+    /* 手機版：書櫃排在個人資料與「最愛分類」之間
+       （側欄用 display: contents 拆開，讓書櫃可以用 order 插進中間） */
+    .owner {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .owner > .profile {
+        display: contents;
+    }
+
+    .owner > .wall-wrap {
+        order: 1;
+        margin-top: 8px;
+    }
+
+    /* 拆開後外距不再重疊，補回原本的間距 */
+    .owner .cr-block {
+        margin-top: 0;
+    }
+
+    .owner .profile-stat-block,
+    .owner .profile-actions,
+    .owner .monthly-link-wrap {
+        order: 2;
+    }
+
+    .owner .profile-stat-block:first-of-type {
+        margin-top: 20px;
+    }
+
     /* 手機版：最愛分類、評分最高各放在淺灰圓角底塊上 */
     .profile-stat-block {
         margin-top: 12px;
